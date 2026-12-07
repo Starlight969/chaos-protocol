@@ -60,9 +60,14 @@ export class ObstacleManager {
   }
 
   destroy() {
-    for (const hazard of this.hazards) hazard.destroy();
+    // Arcade Physics Group.clear(..., true) destroys each child itself.
+    // Do not destroy hazards individually first, or Phaser can attempt
+    // to clean up already-destroyed Game Objects during scene shutdown.
+    if (this.group) {
+      this.group.clear(true, true);
+    }
+
     this.hazards = [];
-    this.group?.clear(true, true);
     this.group = null;
   }
 }
