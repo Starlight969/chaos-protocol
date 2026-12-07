@@ -43,6 +43,7 @@ export class GameScene extends Phaser.Scene {
     this.statusText = null;
     this.mutationHud = null;
     this.warningPanel = null;
+    this.warningEvent = null;
     this.pauseKeys = null;
     this.countdownEvent = null;
     this.collider = null;
@@ -78,12 +79,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   createChaosEngine() {
-    const seed = this.level.id * 7919 + Date.now() % 9999;
+    const seed = this.level.id * 7919 + 505;
 
     this.chaosEngine = new ChaosEngine(this, {
       seed,
       difficulty: this.level.difficulty,
-      maxActive: Math.min(CHAOS_CONFIG.maxActiveMutations, 1 + Math.floor(this.level.difficulty / 3)),
+      maxActive: Math.min(
+        CHAOS_CONFIG.maxActiveMutations,
+        1 + Math.floor(this.level.difficulty / 3)
+      ),
       context: {
         scene: this,
         player: this.player,
@@ -165,7 +169,7 @@ export class GameScene extends Phaser.Scene {
     this.collider = this.physics.add.overlap(
       this.player.container,
       this.obstacleManager.group,
-      (_playerObj, hazard) => this.handlePlayerHazardCollision(hazard)
+      (_playerObject, hazard) => this.handlePlayerHazardCollision(hazard)
     );
   }
 
@@ -173,12 +177,27 @@ export class GameScene extends Phaser.Scene {
     const centreX = ARENA_BOUNDS.x + ARENA_BOUNDS.width / 2;
     const centreY = ARENA_BOUNDS.y + ARENA_BOUNDS.height / 2;
 
-    const overlay = this.add.rectangle(centreX, centreY, ARENA_BOUNDS.width, ARENA_BOUNDS.height, COLOURS.background, 0.72).setDepth(80);
+    const overlay = this.add.rectangle(
+      centreX,
+      centreY,
+      ARENA_BOUNDS.width,
+      ARENA_BOUNDS.height,
+      COLOURS.background,
+      0.72
+    ).setDepth(80);
+
     const title = this.add.text(centreX, centreY - 62, 'PROTOCOL START', {
-      fontFamily: 'monospace', fontSize: '18px', color: this.level.accent, letterSpacing: 3
+      fontFamily: 'monospace',
+      fontSize: '18px',
+      color: this.level.accent,
+      letterSpacing: 3
     }).setOrigin(0.5).setDepth(81);
+
     const countText = this.add.text(centreX, centreY + 14, String(COUNTDOWN_SECONDS), {
-      fontFamily: 'monospace', fontSize: '78px', fontStyle: 'bold', color: '#f5f5f7'
+      fontFamily: 'monospace',
+      fontSize: '78px',
+      fontStyle: 'bold',
+      color: '#f5f5f7'
     }).setOrigin(0.5).setDepth(81);
 
     let count = COUNTDOWN_SECONDS;
@@ -188,8 +207,17 @@ export class GameScene extends Phaser.Scene {
       repeat: COUNTDOWN_SECONDS,
       callback: () => {
         count -= 1;
-        if (count > 0) { countText.setText(String(count)); return; }
-        if (count === 0) { countText.setText('GO').setColor(this.level.accent); return; }
+
+        if (count > 0) {
+          countText.setText(String(count));
+          return;
+        }
+
+        if (count === 0) {
+          countText.setText('GO').setColor(this.level.accent);
+          return;
+        }
+
         overlay.destroy();
         title.destroy();
         countText.destroy();
@@ -215,15 +243,17 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (this.roundState !== 'running') return;
+    if (this.roundState !== 'running') {
+      return;
+    }
 
     this.elapsedMs += delta;
     this.score += (delta / 1000) * SCORE_CONFIG.survivalPerSecond;
 
     const vector = this.inputManager.getMovementVector(this.player.x, this.player.y);
-    const accel = this.inputManager.getAcceleration();
+    const acceleration = this.inputManager.getAcceleration();
 
-    this.player.update(delta, vector, accel);
+    this.player.update(delta, vector, acceleration);
     this.obstacleManager.update();
 
     const remaining = Math.max(0, this.level.durationSeconds - this.elapsedMs / 1000);
@@ -232,60 +262,91 @@ export class GameScene extends Phaser.Scene {
     this.scoreText.setText(formatScore(this.score));
     this.integrityText.setText(`INTEGRITY ${this.player.integrity}`);
 
-    if (remaining <= 0) this.finishRound(true);
+    if (remaining <= 0) {
+      this.finishRound(true);
+    }
   }
 
   showMutationWarning(mutation) {
-    if (this.roundState !== 'running') return;
+    if (this.roundState !== 'running') {
+      return;
+    }
+
+    this.destroyWarningPanel();
 
     const centreX = ARENA_BOUNDS.x + ARENA_BOUNDS.width / 2;
     const centreY = ARENA_BOUNDS.y + ARENA_BOUNDS.height / 2;
 
-    const panel = this.add.rectangle(centreX, centreY - 60, 500, 110, COLOURS.backgroundSecondary, 0.96)
-      .setStrokeStyle(2, COLOURS.warning, 0.9)
-      .setDepth(70);
+    const panel = this.add.rectangle(
+      centreX,
+      centreY - 60,
+      500,
+      110,
+      COLOURS.backgroundSecondary,
+      0.96
+    ).setStrokeStyle(2, COLOURS.warning, 0.9).setDepth(70);
 
     const label = this.add.text(centreX, centreY - 88, 'MUTATION INCOMING', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#fbbf24', letterSpacing: 3
+      fontFamily: 'monospace',
+      fontSize: '12px',
+      color: '#fbbf24',
+      letterSpacing: 3
     }).setOrigin(0.5).setDepth(71);
 
     const nameText = this.add.text(centreX, centreY - 60, mutation.name, {
-      fontFamily: 'monospace', fontSize: '22px', fontStyle: 'bold', color: '#f5f5f7'
+      fontFamily: 'monospace',
+      fontSize: '22px',
+      fontStyle: 'bold',
+      color: '#f5f5f7'
     }).setOrigin(0.5).setDepth(71);
 
     const descText = this.add.text(centreX, centreY - 32, mutation.description, {
-      fontFamily: 'Arial', fontSize: '13px', color: '#85869a'
+      fontFamily: 'Arial',
+      fontSize: '13px',
+      color: '#85869a'
     }).setOrigin(0.5).setDepth(71);
 
-    this.warningPanel = { panel, label, nameText, descText };
+    this.warningPanel = {
+      panel,
+      label,
+      nameText,
+      descText
+    };
 
     this.cameras.main.flash(80, 251, 191, 36, false);
 
-    this.time.delayedCall(CHAOS_CONFIG.warningDurationMs, () => {
-      panel.destroy();
-      label.destroy();
-      nameText.destroy();
-      descText.destroy();
-      this.warningPanel = null;
+    this.warningEvent = this.time.delayedCall(CHAOS_CONFIG.warningDurationMs, () => {
+      this.destroyWarningPanel();
     });
+
+    this.chaosEngine?.trackEvent?.(this.warningEvent);
+  }
+
+  destroyWarningPanel() {
+    this.warningEvent?.remove(false);
+    this.warningEvent = null;
+
+    if (!this.warningPanel) {
+      return;
+    }
+
+    for (const item of Object.values(this.warningPanel)) {
+      item?.destroy?.();
+    }
+
+    this.warningPanel = null;
   }
 
   onMutationActivated(mutation) {
     this.updateMutationHud();
-
-    this.statusText
-      .setText(`${mutation.name} ACTIVE`)
-      .setColor('#fbbf24');
+    this.statusText.setText(`${mutation.name} ACTIVE`).setColor('#fbbf24');
   }
 
   onMutationDeactivated(mutation) {
     this.mutationsSurvived += 1;
     this.score += SCORE_CONFIG.mutationSurvivedBonus;
     this.updateMutationHud();
-
-    this.statusText
-      .setText(`${mutation.name} ENDED`)
-      .setColor('#35f2a6');
+    this.statusText.setText(`${mutation.name} ENDED`).setColor('#35f2a6');
   }
 
   updateMutationHud() {
@@ -302,8 +363,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   handlePlayerHazardCollision(hazard) {
-    if (this.roundState !== 'running') return;
-    if (!this.player.applyDamage(hazard)) return;
+    if (this.roundState !== 'running') {
+      return;
+    }
+
+    if (!this.player.applyDamage(hazard)) {
+      return;
+    }
 
     this.collisions += 1;
     this.score = Math.max(0, this.score - SCORE_CONFIG.collisionPenalty);
@@ -314,14 +380,21 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.flash(100, 255, 65, 108, false);
 
     this.time.delayedCall(300, () => {
-      if (this.integrityText?.active) this.integrityText.setColor('#f5f5f7');
+      if (this.integrityText?.active) {
+        this.integrityText.setColor('#f5f5f7');
+      }
     });
 
-    if (this.player.integrity <= 0) this.finishRound(false);
+    if (this.player.integrity <= 0) {
+      this.finishRound(false);
+    }
   }
 
   pauseRound() {
-    if (this.roundState !== 'running') return;
+    if (this.roundState !== 'running') {
+      return;
+    }
+
     this.roundState = 'paused';
     this.inputManager.setEnabled(false);
     this.chaosEngine?.pause();
@@ -330,7 +403,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   resumeRound() {
-    if (this.roundState !== 'paused') return;
+    if (this.roundState !== 'paused') {
+      return;
+    }
+
     this.roundState = 'running';
     this.inputManager.setEnabled(true);
     this.chaosEngine?.resume();
@@ -338,13 +414,18 @@ export class GameScene extends Phaser.Scene {
   }
 
   finishRound(completed) {
-    if (this.roundState === 'finished') return;
+    if (this.roundState === 'finished') {
+      return;
+    }
+
     this.roundState = 'finished';
     this.inputManager?.setEnabled(false);
     this.chaosEngine.stop();
+    this.destroyWarningPanel();
 
     const bonus = completed
-      ? SCORE_CONFIG.completionBaseBonus + this.level.difficulty * SCORE_CONFIG.completionDifficultyBonus
+      ? SCORE_CONFIG.completionBaseBonus +
+        this.level.difficulty * SCORE_CONFIG.completionDifficultyBonus
       : 0;
 
     const result = {
@@ -369,6 +450,8 @@ export class GameScene extends Phaser.Scene {
     this.countdownEvent?.remove(false);
     this.countdownEvent = null;
 
+    this.destroyWarningPanel();
+
     this.chaosEngine?.destroy();
     this.chaosEngine = null;
 
@@ -391,6 +474,5 @@ export class GameScene extends Phaser.Scene {
     this.integrityText = null;
     this.statusText = null;
     this.mutationHud = null;
-    this.warningPanel = null;
   }
 }
