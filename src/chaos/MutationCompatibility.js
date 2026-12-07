@@ -1,0 +1,34 @@
+const INCOMPATIBLE_PAIRS = [
+  ['inverted-universe', 'mirror-mode'],
+  ['moon-gravity', 'reverse-gravity'],
+  ['moon-gravity', 'zero-gravity'],
+  ['reverse-gravity', 'zero-gravity'],
+  ['ice-age', 'random-sensitivity'],
+  ['spotlight', 'glitch-vision']
+];
+
+export class MutationCompatibility {
+  constructor(pairs = INCOMPATIBLE_PAIRS) {
+    this.pairs = pairs.map((pair) => new Set(pair));
+  }
+
+  areCompatible(idA, idB) {
+    for (const pair of this.pairs) {
+      if (pair.has(idA) && pair.has(idB)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+
+  filterCompatible(candidateId, activeIds) {
+    for (const activeId of activeIds) {
+      if (!this.areCompatible(candidateId, activeId)) {
+        return false;
+      }
+    }
+
+    return true;
+  }
+}
