@@ -8,6 +8,11 @@ export class InputManager {
     this.keys = null;
     this.pointerTarget = null;
     this.enabled = true;
+
+    this.inverted = false;
+    this.mirrorX = false;
+    this.mirrorY = false;
+    this.accelerationOverride = null;
   }
 
   create() {
@@ -21,6 +26,7 @@ export class InputManager {
       arrowLeft: Phaser.Input.Keyboard.KeyCodes.LEFT,
       arrowRight: Phaser.Input.Keyboard.KeyCodes.RIGHT
     });
+
     this.scene.input.on('pointerdown', this.handlePointer, this);
     this.scene.input.on('pointermove', this.handlePointerMove, this);
     return this;
@@ -49,28 +55,51 @@ export class InputManager {
 
   getMovementVector(playerX, playerY) {
     if (!this.enabled || !this.keys) return { x: 0, y: 0 };
+
     let x = 0;
     let y = 0;
+
     if (this.keys.left.isDown || this.keys.arrowLeft.isDown) x -= 1;
     if (this.keys.right.isDown || this.keys.arrowRight.isDown) x += 1;
     if (this.keys.up.isDown || this.keys.arrowUp.isDown) y -= 1;
     if (this.keys.down.isDown || this.keys.arrowDown.isDown) y += 1;
+
     const magnitude = Math.hypot(x, y);
+
     if (magnitude > 0) {
       this.clearPointerTarget();
-      return { x: x / magnitude, y: y / magnitude };
-    }
-    if (this.pointerTarget) {
+      x = x / magnitude;
+      y = y / magnitude;
+    } else if (this.pointerTarget) {
       const dx = this.pointerTarget.x - playerX;
       const dy = this.pointerTarget.y - playerY;
       const distance = Math.hypot(dx, dy);
+
       if (distance <= PLAYER_CONFIG.pointerThreshold) {
         this.clearPointerTarget();
         return { x: 0, y: 0 };
       }
-      return { x: dx / distance, y: dy / distance };
+
+      x = dx / distance;
+      y = dy / distance;
     }
-    return { x: 0, y: 0 };
+
+    if (this.inverted) { x = -x; y = -y; }
+    if (this.mirrorX) x = -x;
+    if (this.mirrorY) y = -y;
+
+    return { x, y };
+  }
+
+  getAcceleration() {
+    return this.accelerationOverride ?? PLAYER_CONFIG.acceleration;
+  }
+
+  resetMutationState() {
+    this.inverted = false;
+    this.mirrorX = false;
+    this.mirrorY = false;
+    this.accelerationOverride = null;
   }
 
   destroy() {
