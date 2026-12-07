@@ -19,7 +19,8 @@ export const COLOURS = Object.freeze({
   danger: 0xff416c,
   text: 0xf5f5f7,
   muted: 0x85869a,
-  grid: 0x1b1d2a
+  grid: 0x1b1d2a,
+  panel: 0x151722
 });
 
 export const COLOUR_STRINGS = Object.freeze({
@@ -36,7 +37,11 @@ export const COLOUR_STRINGS = Object.freeze({
 export const SCENE_KEYS = Object.freeze({
   boot: 'BootScene',
   preload: 'PreloadScene',
-  menu: 'MenuScene'
+  menu: 'MenuScene',
+  levelSelect: 'LevelSelectScene',
+  game: 'GameScene',
+  pause: 'PauseScene',
+  results: 'ResultsScene'
 });
 
-
+export const MAX_CLASSIC_LEVEL = 10;
