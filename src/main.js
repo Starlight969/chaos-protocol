@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { gameConfig } from './gameConfig.js';
+import { RuntimeState } from './systems/RuntimeState.js';
 import './styles/main.css';
 
+const runtime = new RuntimeState();
 const game = new Phaser.Game(gameConfig);
 
 window.CHAOS_PROTOCOL = {
   game,
-  version: '0.1.0'
+  runtime,
+  version: '0.2.0'
 };
