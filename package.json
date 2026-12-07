@@ -1,6 +1,6 @@
 {
   "name": "chaos-protocol",
-  "version": "0.5.3",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "description": "A browser arcade survival game where the rules mutate during play.",
@@ -21,4 +21,3 @@
     "vite": "7.2.2"
   }
 }
-

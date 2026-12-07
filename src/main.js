@@ -9,5 +9,5 @@ const game = new Phaser.Game(gameConfig);
 window.CHAOS_PROTOCOL = {
   game,
   runtime,
-  version: '0.4.0'
+  version: '0.6.0'
 };

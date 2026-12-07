@@ -1,6 +1,10 @@
 import Phaser from 'phaser';
-import { COLOURS, SCENE_KEYS } from '../config/constants.js';
+import {
+  COLOURS,
+  SCENE_KEYS
+} from '../config/constants.js';
 import { CLASSIC_LEVELS } from '../levels/levelDefinitions.js';
+import { GAME_MODES } from '../modes/GameModeConfig.js';
 import {
   createButton,
   createGridBackground,
@@ -11,22 +15,24 @@ import {
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.levelSelect);
-
     this.escapeKey = null;
   }
 
   create() {
-    this.cameras.main.setBackgroundColor(COLOURS.background);
+    this.cameras.main.setBackgroundColor(
+      COLOURS.background
+    );
 
     createGridBackground(this, 0.3);
 
-    const runtime = window.CHAOS_PROTOCOL?.runtime;
+    const runtime =
+      window.CHAOS_PROTOCOL?.runtime;
 
     createHeading(
       this,
       'CLASSIC PROTOCOL',
       'SELECT LEVEL',
-      'Complete a level to unlock the next one. Press Escape to return.'
+      'Complete a level to unlock the next one. Progress lasts for this browser session.'
     );
 
     this.createLevelGrid(runtime);
@@ -43,15 +49,18 @@ export class LevelSelectScene extends Phaser.Scene {
       }
     });
 
-    this.escapeKey = this.input.keyboard.addKey(
-      Phaser.Input.Keyboard.KeyCodes.ESC
-    );
+    this.escapeKey =
+      this.input.keyboard.addKey(
+        Phaser.Input.Keyboard.KeyCodes.ESC
+      );
   }
 
   update() {
     if (
       this.escapeKey &&
-      Phaser.Input.Keyboard.JustDown(this.escapeKey)
+      Phaser.Input.Keyboard.JustDown(
+        this.escapeKey
+      )
     ) {
       this.scene.start(SCENE_KEYS.menu);
     }
@@ -60,9 +69,9 @@ export class LevelSelectScene extends Phaser.Scene {
   createLevelGrid(runtime) {
     const columns = 5;
     const cardWidth = 160;
-    const cardHeight = 188;
+    const cardHeight = 198;
     const gapX = 14;
-    const gapY = 18;
+    const gapY = 14;
 
     const totalWidth =
       columns * cardWidth +
@@ -72,38 +81,40 @@ export class LevelSelectScene extends Phaser.Scene {
       (this.scale.width - totalWidth) / 2 +
       cardWidth / 2;
 
-    const startY = 250;
+    const startY = 246;
 
-    CLASSIC_LEVELS.forEach((level, index) => {
-      const column = index % columns;
-      const row = Math.floor(index / columns);
+    CLASSIC_LEVELS.forEach(
+      (level, index) => {
+        const column = index % columns;
+        const row = Math.floor(index / columns);
 
-      const x =
-        startX +
-        column * (cardWidth + gapX);
+        const x =
+          startX +
+          column * (cardWidth + gapX);
 
-      const y =
-        startY +
-        row * (cardHeight + gapY);
+        const y =
+          startY +
+          row * (cardHeight + gapY);
 
-      const unlocked = runtime
-        ? runtime.isLevelUnlocked(level.id)
-        : level.id === 1;
+        const unlocked = runtime
+          ? runtime.isLevelUnlocked(level.id)
+          : level.id === 1;
 
-      const completed = runtime
-        ? runtime.isLevelCompleted(level.id)
-        : false;
+        const completed = runtime
+          ? runtime.isLevelCompleted(level.id)
+          : false;
 
-      this.createLevelCard({
-        level,
-        x,
-        y,
-        cardWidth,
-        cardHeight,
-        unlocked,
-        completed
-      });
-    });
+        this.createLevelCard({
+          level,
+          x,
+          y,
+          cardWidth,
+          cardHeight,
+          unlocked,
+          completed
+        });
+      }
+    );
   }
 
   createLevelCard({
@@ -136,55 +147,79 @@ export class LevelSelectScene extends Phaser.Scene {
       );
 
     this.add
-      .text(x, y - 66, formatLevelId(level.id), {
-        fontFamily: 'monospace',
-        fontSize: '30px',
-        fontStyle: 'bold',
-        color: unlocked ? '#f5f5f7' : '#4c4d5c'
-      })
-      .setOrigin(0.5);
-
-    this.add
-      .text(x, y - 34, level.name, {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: unlocked ? level.accent : '#4c4d5c',
-        align: 'center',
-        wordWrap: {
-          width: cardWidth - 22
-        }
-      })
-      .setOrigin(0.5);
-
-    this.add
       .text(
         x,
-        y + 6,
-        unlocked ? level.description : 'LOCKED',
+        y - 72,
+        formatLevelId(level.id),
         {
-          fontFamily: 'Arial',
-          fontSize: '10px',
-          color: unlocked ? '#85869a' : '#4c4d5c',
-          align: 'center',
-          wordWrap: {
-            width: cardWidth - 22
-          }
+          fontFamily: 'monospace',
+          fontSize: '28px',
+          fontStyle: 'bold',
+          color: unlocked
+            ? '#f5f5f7'
+            : '#4c4d5c'
         }
       )
       .setOrigin(0.5);
 
     this.add
+      .text(x, y - 43, level.name, {
+        fontFamily: 'monospace',
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: unlocked
+          ? level.accent
+          : '#4c4d5c',
+        align: 'center',
+        wordWrap: {
+          width: cardWidth - 18
+        }
+      })
+      .setOrigin(0.5);
+
+    this.add
       .text(
         x,
-        y + 52,
+        y - 2,
         unlocked
-          ? `DIFFICULTY ${level.difficulty} / ${level.durationSeconds}s`
-          : `UNLOCK WITH LEVEL ${formatLevelId(level.id - 1)}`,
+          ? level.description
+          : 'LOCKED',
+        {
+          fontFamily: 'Arial',
+          fontSize: '10px',
+          color: unlocked
+            ? '#85869a'
+            : '#4c4d5c',
+          align: 'center',
+          wordWrap: {
+            width: cardWidth - 20
+          }
+        }
+      )
+      .setOrigin(0.5);
+
+    const poolSize =
+      level.mutationPool?.length ?? 50;
+
+    this.add
+      .text(
+        x,
+        y + 45,
+        unlocked
+          ? `${level.durationSeconds}s / ${poolSize} MUTATIONS / STACK ${level.maxActiveMutations}`
+          : `COMPLETE LEVEL ${formatLevelId(
+              level.id - 1
+            )}`,
         {
           fontFamily: 'monospace',
-          fontSize: '9px',
-          color: unlocked ? '#85869a' : '#4c4d5c'
+          fontSize: '8px',
+          color: unlocked
+            ? '#85869a'
+            : '#4c4d5c',
+          align: 'center',
+          wordWrap: {
+            width: cardWidth - 14
+          }
         }
       )
       .setOrigin(0.5);
@@ -192,11 +227,11 @@ export class LevelSelectScene extends Phaser.Scene {
     const statusText = this.add
       .text(
         x,
-        y + 74,
+        y + 78,
         completed
           ? 'COMPLETE'
           : unlocked
-            ? 'READY'
+            ? 'INITIATE'
             : 'LOCKED',
         {
           fontFamily: 'monospace',
@@ -221,21 +256,36 @@ export class LevelSelectScene extends Phaser.Scene {
 
     card.on('pointerover', () => {
       card.setFillStyle(COLOURS.panel, 1);
-      card.setStrokeStyle(2, COLOURS.cyan, 1);
+      card.setStrokeStyle(
+        2,
+        COLOURS.cyan,
+        1
+      );
       statusText.setColor('#22d3ee');
     });
 
     card.on('pointerout', () => {
-      card.setFillStyle(COLOURS.backgroundSecondary, 0.96);
-      card.setStrokeStyle(1, accent, 0.75);
+      card.setFillStyle(
+        COLOURS.backgroundSecondary,
+        0.96
+      );
+
+      card.setStrokeStyle(
+        1,
+        accent,
+        0.75
+      );
 
       statusText.setColor(
-        completed ? '#22d3ee' : '#f5f5f7'
+        completed
+          ? '#22d3ee'
+          : '#f5f5f7'
       );
     });
 
     card.on('pointerdown', () => {
       this.scene.start(SCENE_KEYS.game, {
+        modeId: GAME_MODES.classic,
         levelId: level.id
       });
     });

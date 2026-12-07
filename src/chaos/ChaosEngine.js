@@ -10,7 +10,26 @@ export class ChaosEngine {
     this.scene = scene;
     this.seed = options.seed ?? Date.now();
     this.difficulty = options.difficulty ?? 1;
-    this.maxActive = options.maxActive ?? CHAOS_CONFIG.maxActiveMutations;
+    this.maxActive =
+      options.maxActive ??
+      CHAOS_CONFIG.maxActiveMutations;
+
+    this.allowedMutationIds = Array.isArray(
+      options.allowedMutationIds
+    )
+      ? [...new Set(options.allowedMutationIds)]
+      : null;
+
+    this.mutationIntervalMinMs =
+      options.mutationIntervalMinMs ?? null;
+
+    this.mutationIntervalMaxMs =
+      options.mutationIntervalMaxMs ?? null;
+
+    this.warningDurationMs =
+      options.warningDurationMs ??
+      CHAOS_CONFIG.warningDurationMs;
+
     this.enabled = false;
     this.paused = false;
 
@@ -28,7 +47,8 @@ export class ChaosEngine {
 
     this.onWarning = options.onWarning ?? (() => {});
     this.onActivate = options.onActivate ?? (() => {});
-    this.onDeactivate = options.onDeactivate ?? (() => {});
+    this.onDeactivate =
+      options.onDeactivate ?? (() => {});
 
     this.context = {
       ...(options.context ?? {}),
@@ -38,6 +58,24 @@ export class ChaosEngine {
     };
 
     this.registry.registerAll(ALL_MUTATIONS);
+
+    this.validateAllowedMutationIds();
+  }
+
+  validateAllowedMutationIds() {
+    if (!this.allowedMutationIds) {
+      return;
+    }
+
+    const unknownIds = this.allowedMutationIds.filter(
+      (id) => !this.registry.has(id)
+    );
+
+    if (unknownIds.length > 0) {
+      throw new Error(
+        `Unknown mutation ids: ${unknownIds.join(', ')}`
+      );
+    }
   }
 
   start() {
@@ -58,6 +96,7 @@ export class ChaosEngine {
 
     this.clearPendingEvents();
     this.deactivateAll();
+    this.scheduler.resetHistory();
 
     return this;
   }
@@ -107,7 +146,8 @@ export class ChaosEngine {
       return event;
     }
 
-    event.paused = this.paused || event.paused === true;
+    event.paused =
+      this.paused || event.paused === true;
 
     if (state) {
       state.__events ??= [];
@@ -120,11 +160,9 @@ export class ChaosEngine {
   }
 
   untrackEvent(event) {
-    if (!event) {
-      return;
+    if (event) {
+      this.pendingEvents.delete(event);
     }
-
-    this.pendingEvents.delete(event);
   }
 
   clearPendingEvents() {
@@ -140,12 +178,19 @@ export class ChaosEngine {
       return;
     }
 
-    const intervalMs = this.scheduler.nextIntervalMs(this.difficulty);
+    const intervalMs = this.scheduler.nextIntervalMs(
+      this.difficulty,
+      this.mutationIntervalMinMs,
+      this.mutationIntervalMaxMs
+    );
 
-    const event = this.scene.time.delayedCall(intervalMs, () => {
-      this.untrackEvent(event);
-      this.triggerMutation();
-    });
+    const event = this.scene.time.delayedCall(
+      intervalMs,
+      () => {
+        this.untrackEvent(event);
+        this.triggerMutation();
+      }
+    );
 
     this.trackEvent(event);
   }
@@ -155,14 +200,20 @@ export class ChaosEngine {
       return;
     }
 
-    const activeIds = [...this.activeMutations.keys()];
+    const activeIds = [
+      ...this.activeMutations.keys()
+    ];
 
     if (activeIds.length >= this.maxActive) {
       this.scheduleNext();
       return;
     }
 
-    const mutation = this.scheduler.pickNext(activeIds, this.difficulty);
+    const mutation = this.scheduler.pickNext(
+      activeIds,
+      this.difficulty,
+      this.allowedMutationIds
+    );
 
     if (!mutation) {
       this.scheduleNext();
@@ -172,7 +223,7 @@ export class ChaosEngine {
     this.onWarning(mutation);
 
     const warningEvent = this.scene.time.delayedCall(
-      CHAOS_CONFIG.warningDurationMs,
+      this.warningDurationMs,
       () => {
         this.untrackEvent(warningEvent);
         this.activateMutation(mutation);
@@ -184,7 +235,17 @@ export class ChaosEngine {
   }
 
   activateMutation(mutation) {
-    if (!this.enabled || this.activeMutations.has(mutation.id)) {
+    if (
+      !this.enabled ||
+      this.activeMutations.has(mutation.id)
+    ) {
+      return;
+    }
+
+    if (
+      this.allowedMutationIds &&
+      !this.allowedMutationIds.includes(mutation.id)
+    ) {
       return;
     }
 
@@ -195,7 +256,11 @@ export class ChaosEngine {
     try {
       mutation.activate(this.context, state);
     } catch (error) {
-      console.error(`[ChaosEngine] Failed to activate "${mutation.id}":`, error);
+      console.error(
+        `[ChaosEngine] Failed to activate "${mutation.id}":`,
+        error
+      );
+
       this.cleanupStateEvents(state);
       return;
     }
@@ -208,9 +273,13 @@ export class ChaosEngine {
     this.onActivate(mutation);
 
     if (mutation.durationMs) {
-      const expiryEvent = this.scene.time.delayedCall(mutation.durationMs, () => {
-        this.deactivateMutation(mutation.id);
-      });
+      const expiryEvent =
+        this.scene.time.delayedCall(
+          mutation.durationMs,
+          () => {
+            this.deactivateMutation(mutation.id);
+          }
+        );
 
       this.trackEvent(expiryEvent, state);
     }
@@ -224,9 +293,15 @@ export class ChaosEngine {
     }
 
     try {
-      entry.mutation.deactivate(this.context, entry.state);
+      entry.mutation.deactivate(
+        this.context,
+        entry.state
+      );
     } catch (error) {
-      console.error(`[ChaosEngine] Failed to deactivate "${id}":`, error);
+      console.error(
+        `[ChaosEngine] Failed to deactivate "${id}":`,
+        error
+      );
     }
 
     this.cleanupStateEvents(entry.state);
@@ -243,7 +318,9 @@ export class ChaosEngine {
   }
 
   deactivateAll() {
-    for (const id of [...this.activeMutations.keys()]) {
+    for (const id of [
+      ...this.activeMutations.keys()
+    ]) {
       this.deactivateMutation(id);
     }
   }
