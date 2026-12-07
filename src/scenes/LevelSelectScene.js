@@ -9,7 +9,8 @@ import {
   createButton,
   createGridBackground,
   createHeading,
-  formatLevelId
+  formatLevelId,
+  formatScore
 } from '../ui/uiFactory.js';
 
 export class LevelSelectScene extends Phaser.Scene {
@@ -32,9 +33,10 @@ export class LevelSelectScene extends Phaser.Scene {
       this,
       'CLASSIC PROTOCOL',
       'SELECT LEVEL',
-      'Complete a level to unlock the next one. Progress lasts for this browser session.'
+      'Complete a level to unlock the next one. Records are stored in this browser.'
     );
 
+    this.createProgressLine(runtime);
     this.createLevelGrid(runtime);
 
     createButton(this, {
@@ -66,6 +68,35 @@ export class LevelSelectScene extends Phaser.Scene {
     }
   }
 
+  createProgressLine(runtime) {
+    const summary =
+      runtime?.getProgressionSummary?.() ?? {
+        completedCount: 0,
+        totalLevels: 10,
+        runs: 0,
+        bestScore: 0,
+        bestGrade: null
+      };
+
+    this.add
+      .text(
+        this.scale.width / 2,
+        158,
+        `CAMPAIGN ${summary.completedCount}/${summary.totalLevels} COMPLETE   /   RUNS ${summary.runs}   /   CAREER BEST ${formatScore(
+          summary.bestScore
+        )}   /   TOP GRADE ${
+          summary.bestGrade ?? '-'
+        }`,
+        {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#22d3ee',
+          letterSpacing: 1
+        }
+      )
+      .setOrigin(0.5);
+  }
+
   createLevelGrid(runtime) {
     const columns = 5;
     const cardWidth = 160;
@@ -81,7 +112,7 @@ export class LevelSelectScene extends Phaser.Scene {
       (this.scale.width - totalWidth) / 2 +
       cardWidth / 2;
 
-    const startY = 246;
+    const startY = 252;
 
     CLASSIC_LEVELS.forEach(
       (level, index) => {
@@ -104,6 +135,11 @@ export class LevelSelectScene extends Phaser.Scene {
           ? runtime.isLevelCompleted(level.id)
           : false;
 
+        const record =
+          runtime?.getLevelRecord?.(
+            level.id
+          ) ?? null;
+
         this.createLevelCard({
           level,
           x,
@@ -111,10 +147,44 @@ export class LevelSelectScene extends Phaser.Scene {
           cardWidth,
           cardHeight,
           unlocked,
-          completed
+          completed,
+          record
         });
       }
     );
+  }
+
+  formatRecordLine(record) {
+    if (
+      !record ||
+      record.attempts === 0
+    ) {
+      return 'NO RECORD YET';
+    }
+
+    return `BEST ${formatScore(
+      record.bestScore
+    )} / ${record.bestGrade ?? '-'} / ${(
+      record.bestSurvivalMs / 1000
+    ).toFixed(1)}s`;
+  }
+
+  formatAttemptLine(record) {
+    if (
+      !record ||
+      record.attempts === 0
+    ) {
+      return '';
+    }
+
+    const collisions =
+      record.fewestCollisions === null
+        ? '-'
+        : String(
+            record.fewestCollisions
+          );
+
+    return `RUNS ${record.attempts} / CLEARS ${record.completions} / MIN HITS ${collisions}`;
   }
 
   createLevelCard({
@@ -124,7 +194,8 @@ export class LevelSelectScene extends Phaser.Scene {
     cardWidth,
     cardHeight,
     unlocked,
-    completed
+    completed,
+    record
   }) {
     const accent =
       Phaser.Display.Color.HexStringToColor(
@@ -149,11 +220,11 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         x,
-        y - 72,
+        y - 74,
         formatLevelId(level.id),
         {
           fontFamily: 'monospace',
-          fontSize: '28px',
+          fontSize: '26px',
           fontStyle: 'bold',
           color: unlocked
             ? '#f5f5f7'
@@ -163,7 +234,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.add
-      .text(x, y - 43, level.name, {
+      .text(x, y - 48, level.name, {
         fontFamily: 'monospace',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -180,7 +251,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         x,
-        y - 2,
+        y - 12,
         unlocked
           ? level.description
           : 'LOCKED',
@@ -204,7 +275,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         x,
-        y + 45,
+        y + 32,
         unlocked
           ? `${level.durationSeconds}s / ${poolSize} MUTATIONS / STACK ${level.maxActiveMutations}`
           : `COMPLETE LEVEL ${formatLevelId(
@@ -224,10 +295,48 @@ export class LevelSelectScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    if (unlocked) {
+      this.add
+        .text(
+          x,
+          y + 54,
+          this.formatRecordLine(record),
+          {
+            fontFamily: 'monospace',
+            fontSize: '9px',
+            fontStyle: 'bold',
+            color:
+              record &&
+              record.attempts > 0
+                ? '#fbbf24'
+                : '#4c4d5c'
+          }
+        )
+        .setOrigin(0.5);
+
+      const attemptLine =
+        this.formatAttemptLine(record);
+
+      if (attemptLine) {
+        this.add
+          .text(
+            x,
+            y + 68,
+            attemptLine,
+            {
+              fontFamily: 'monospace',
+              fontSize: '8px',
+              color: '#85869a'
+            }
+          )
+          .setOrigin(0.5);
+      }
+    }
+
     const statusText = this.add
       .text(
         x,
-        y + 78,
+        y + 86,
         completed
           ? 'COMPLETE'
           : unlocked
@@ -256,11 +365,13 @@ export class LevelSelectScene extends Phaser.Scene {
 
     card.on('pointerover', () => {
       card.setFillStyle(COLOURS.panel, 1);
+
       card.setStrokeStyle(
         2,
         COLOURS.cyan,
         1
       );
+
       statusText.setColor('#22d3ee');
     });
 

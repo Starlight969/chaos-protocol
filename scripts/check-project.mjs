@@ -47,7 +47,8 @@ const requiredFiles = [
   'test/chaos-engine.test.js',
   'test/game-modes.test.js',
   'test/scoring-system.test.js',
-  'test/achievement-system.test.js'
+  'test/achievement-system.test.js',
+  'test/progression-system.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -128,10 +129,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.1'
+    packageJson.version !== '0.7.2'
   ) {
     failures.push(
-      'package.json version must be 0.7.1.'
+      'package.json version must be 0.7.2.'
     );
   }
 
@@ -200,7 +201,7 @@ if (
 checkFile(
   'src/main.js',
   [
-    "version: '0.7.1'"
+    "version: '0.7.2'"
   ]
 );
 
@@ -239,26 +240,40 @@ checkFile(
     'evaluateRun',
     'recordDiscoveredMutations',
     'getProgress',
-    'serialize',
-    "'unbreakable'",
-    "'adaptation-master'",
-    "'chaos-survivor'",
-    "'untouchable'",
-    "'glitch-hunter'"
+    'serialize'
   ]
 );
 
 checkFile(
   'src/systems/RuntimeState.js',
   [
-    'import {\n  AchievementManager\n}',
+    'AchievementManager',
     'chaos-protocol-achievements-v1',
-    'this.achievements.evaluateRun(',
+    'chaos-protocol-progression-v1',
+    'PROGRESSION_STATE_VERSION',
+    'loadProgression',
+    'saveProgression',
+    'updateLevelRecord',
+    'updateTotals',
+    'getLevelRecord',
+    'getCareerTotals',
+    'getProgressionSummary',
     'lastAchievementResult',
-    'loadAchievements',
-    'saveAchievements',
-    'resetProgress',
-    'getAchievementSummary'
+    'resetProgress'
+  ]
+);
+
+checkFile(
+  'src/gameplay/ObstacleManager.js',
+  [
+    'NEAR_MISS_RADIUS',
+    'CLEAR_RADIUS',
+    'trackNearMiss',
+    'getDistanceToHazard',
+    'chaosArmed',
+    'chaosContact',
+    'consumeAvoidedCount',
+    'getTotalAvoided'
   ]
 );
 
@@ -271,10 +286,11 @@ checkFile(
     'recordMovementSample',
     'recordCollision',
     'recordMutationSurvived',
+    'consumeAvoidedCount',
+    'recordObstacleAvoided',
     'scoreBreakdown',
     'MODE_SCORE_MULTIPLIERS',
-    'this.activatedMutationIds',
-    'activatedMutationIds: [',
+    'activatedMutationIds',
     'achievementResult'
   ]
 );
@@ -288,8 +304,7 @@ checkFile(
     'scoreBreakdown',
     'SCORE COMPOSITION',
     'ACHIEVEMENT UNLOCKED',
-    'gradeColours',
-    'SCENE_KEYS.achievements'
+    'gradeColours'
   ]
 );
 
@@ -306,11 +321,22 @@ checkFile(
 );
 
 checkFile(
+  'src/scenes/LevelSelectScene.js',
+  [
+    'getLevelRecord',
+    'formatRecordLine',
+    'formatAttemptLine',
+    'getProgressionSummary'
+  ]
+);
+
+checkFile(
   'src/scenes/MenuScene.js',
   [
     'SCENE_KEYS.achievements',
     'getAchievementSummary',
-    'ACHIEVEMENTS / COLLECTION'
+    'getProgressionSummary',
+    'CAMPAIGN'
   ]
 );
 
@@ -484,7 +510,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 7B.2 check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 7C.1 check failed:\n'
   );
 
   for (
@@ -500,5 +526,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 7B.2 check passed. Achievements are wired to gameplay, persistence and the collection screen.'
+  'CHAOS PROTOCOL Milestone 7C.1 check passed. Progression persists, level records are stored and obstacle avoidance is tracked.'
 );

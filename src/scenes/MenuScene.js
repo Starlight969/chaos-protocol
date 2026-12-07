@@ -12,7 +12,8 @@ import {
 } from '../modes/ModeRuntime.js';
 import {
   createButton,
-  createGridBackground
+  createGridBackground,
+  formatScore
 } from '../ui/uiFactory.js';
 
 export class MenuScene extends Phaser.Scene {
@@ -239,7 +240,7 @@ export class MenuScene extends Phaser.Scene {
         GAME_MODES.daily
       );
 
-    const summary =
+    const achievementSummary =
       runtime?.getAchievementSummary?.() ?? {
         unlockedCount: 0,
         totalAchievements: 5,
@@ -247,16 +248,26 @@ export class MenuScene extends Phaser.Scene {
         totalMutations: 50
       };
 
+    const progression =
+      runtime?.getProgressionSummary?.() ?? {
+        completedCount: 0,
+        totalLevels: 10,
+        runs: 0,
+        bestScore: 0,
+        bestGrade: null,
+        totalSurvivalMs: 0
+      };
+
     this.add
       .text(
         this.scale.width / 2,
-        538,
+        534,
         `ENDLESS BEST ${(
           (endlessBest?.survivalMs ?? 0) /
           1000
-        ).toFixed(1)}s   /   DAILY BEST ${String(
+        ).toFixed(1)}s   /   DAILY BEST ${formatScore(
           dailyBest?.score ?? 0
-        ).padStart(6, '0')}`,
+        )}`,
         {
           fontFamily: 'monospace',
           fontSize: '11px',
@@ -268,8 +279,8 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        560,
-        `ACHIEVEMENTS ${summary.unlockedCount}/${summary.totalAchievements}   /   MUTATIONS DISCOVERED ${summary.discoveredMutationCount}/${summary.totalMutations}`,
+        556,
+        `ACHIEVEMENTS ${achievementSummary.unlockedCount}/${achievementSummary.totalAchievements}   /   MUTATIONS DISCOVERED ${achievementSummary.discoveredMutationCount}/${achievementSummary.totalMutations}`,
         {
           fontFamily: 'monospace',
           fontSize: '11px',
@@ -278,9 +289,26 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    this.add
+      .text(
+        this.scale.width / 2,
+        578,
+        `CAMPAIGN ${progression.completedCount}/${progression.totalLevels}   /   RUNS ${progression.runs}   /   CAREER BEST ${formatScore(
+          progression.bestScore
+        )} ${progression.bestGrade ?? ''}   /   TOTAL TIME ${(
+          progression.totalSurvivalMs / 1000
+        ).toFixed(0)}s`,
+        {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#22d3ee'
+        }
+      )
+      .setOrigin(0.5);
+
     createButton(this, {
       x: 270,
-      y: 616,
+      y: 620,
       width: 380,
       height: 46,
       label: 'QUICK START / CLASSIC 01',
@@ -297,7 +325,7 @@ export class MenuScene extends Phaser.Scene {
 
     createButton(this, {
       x: 690,
-      y: 616,
+      y: 620,
       width: 380,
       height: 46,
       label: 'ACHIEVEMENTS / COLLECTION',
