@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 export const screenInversion = {
   id: 'screen-inversion',
   name: 'SCREEN INVERSION',
@@ -16,7 +15,7 @@ export const screenInversion = {
     state.overlay = scene.add
       .rectangle(480, 375, 960, 720, 0xffffff, 0)
       .setDepth(60)
-      .setBlendMode(Phaser.BlendModes.DIFFERENCE);
+      .setBlendMode(11);
 
     state.cycleEvent = scene.time.addEvent({
       delay: 1100,
