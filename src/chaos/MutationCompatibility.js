@@ -14,7 +14,19 @@ const INCOMPATIBLE_PAIRS = [
   ['ice-age', 'random-sensitivity'],
   ['movement-momentum', 'ice-age'],
   ['movement-momentum', 'zero-gravity'],
-  ['spotlight', 'glitch-vision']
+  ['spotlight', 'glitch-vision'],
+  ['black-hole', 'magnetic-attraction'],
+  ['black-hole', 'magnetic-repulsion'],
+  ['black-hole', 'pinball-physics'],
+  ['magnetic-attraction', 'magnetic-repulsion'],
+  ['pinball-physics', 'ice-age'],
+  ['pinball-physics', 'zero-gravity'],
+  ['pinball-physics', 'super-bounce'],
+  ['pinball-physics', 'moon-gravity'],
+  ['super-bounce', 'moon-gravity'],
+  ['variable-speed', 'random-sensitivity'],
+  ['variable-speed', 'moon-gravity'],
+  ['variable-speed', 'movement-momentum']
 ];
 
 export class MutationCompatibility {
