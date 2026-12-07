@@ -308,10 +308,10 @@ checkFile(
 checkFile(
   'src/scenes/MenuScene.js',
   [
-    'CLASSIC',
-    'ENDLESS',
-    'CUSTOM',
-    'DAILY',
+    'GAME_MODES.classic',
+    'GAME_MODES.endless',
+    'GAME_MODES.custom',
+    'GAME_MODES.daily',
     'UNAVAILABLE',
     'enabled: mode.available'
   ],
