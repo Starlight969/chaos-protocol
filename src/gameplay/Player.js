@@ -17,12 +17,18 @@ export class Player {
 
   create() {
     const bounds = this.arenaManager.bounds;
-    const start = this.arenaManager.clampPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2, PLAYER_CONFIG.arenaPadding);
+    const start = this.arenaManager.clampPoint(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+      PLAYER_CONFIG.arenaPadding
+    );
+
     this.container = this.scene.add.container(start.x, start.y);
     this.ring = this.scene.add.circle(0, 0, PLAYER_CONFIG.radius + 7).setStrokeStyle(2, COLOURS.text, 0.88);
     this.core = this.scene.add.circle(0, 0, PLAYER_CONFIG.radius, COLOURS.cyan, 1);
     this.eye = this.scene.add.circle(6, 5, 5, COLOURS.background, 1);
     this.container.add([this.ring, this.core, this.eye]);
+
     this.scene.physics.add.existing(this.container);
     this.body = this.container.body;
     this.body.setCircle(PLAYER_CONFIG.radius, -PLAYER_CONFIG.radius, -PLAYER_CONFIG.radius);
@@ -34,23 +40,44 @@ export class Player {
     return this;
   }
 
-  update(delta, inputVector) {
-    this.body.setAcceleration(inputVector.x * PLAYER_CONFIG.acceleration, inputVector.y * PLAYER_CONFIG.acceleration);
+  update(delta, inputVector, acceleration = PLAYER_CONFIG.acceleration) {
+    this.body.setAcceleration(inputVector.x * acceleration, inputVector.y * acceleration);
     this.arenaManager.enforceBodyBounds(this.body, PLAYER_CONFIG.radius + 6, PLAYER_CONFIG.bounce);
+
     const seconds = delta / 1000;
     const speed = Math.hypot(this.body.velocity.x, this.body.velocity.y);
+
     this.ring.rotation += seconds * 1.8;
+
     if (speed > 30) {
       const angle = Math.atan2(this.body.velocity.y, this.body.velocity.x);
       this.eye.setPosition(Math.cos(angle) * 7, Math.sin(angle) * 7);
     } else if (inputVector.x === 0 && inputVector.y === 0) {
       this.eye.setPosition(6, 5);
     }
-    this.container.setAlpha(this.isInvulnerable() ? (Math.floor(this.scene.time.now / 90) % 2 === 0 ? 0.45 : 1) : 1);
+
+    this.container.setAlpha(
+      this.isInvulnerable()
+        ? (Math.floor(this.scene.time.now / 90) % 2 === 0 ? 0.45 : 1)
+        : 1
+    );
+
     this.trailTimer -= delta;
+
     if (speed > 80 && this.trailTimer <= 0) {
-      const particle = this.scene.add.circle(this.container.x, this.container.y, Phaser.Math.Between(2, 5), COLOURS.cyan, 0.28).setDepth(2);
-      this.scene.tweens.add({ targets: particle, alpha: 0, scale: 0.25, duration: 320, ease: 'Sine.easeOut', onComplete: () => particle.destroy() });
+      const particle = this.scene.add
+        .circle(this.container.x, this.container.y, Phaser.Math.Between(2, 5), COLOURS.cyan, 0.28)
+        .setDepth(2);
+
+      this.scene.tweens.add({
+        targets: particle,
+        alpha: 0,
+        scale: 0.25,
+        duration: 320,
+        ease: 'Sine.easeOut',
+        onComplete: () => particle.destroy()
+      });
+
       this.trailTimer = 42;
     }
   }
@@ -65,9 +92,9 @@ export class Player {
     this.invulnerableUntil = this.scene.time.now + PLAYER_CONFIG.invulnerabilityMs;
     const dx = this.container.x - (sourceObject?.x ?? this.container.x);
     const dy = this.container.y - (sourceObject?.y ?? this.container.y);
-    const distance = Math.max(1, Math.hypot(dx, dy));
-    this.body.velocity.x += (dx / distance) * PLAYER_CONFIG.knockback;
-    this.body.velocity.y += (dy / distance) * PLAYER_CONFIG.knockback;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    this.body.velocity.x += (dx / dist) * PLAYER_CONFIG.knockback;
+    this.body.velocity.y += (dy / dist) * PLAYER_CONFIG.knockback;
     this.scene.tweens.add({ targets: this.core, scale: 1.4, duration: 80, yoyo: true, ease: 'Sine.easeOut' });
     return true;
   }
