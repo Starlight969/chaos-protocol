@@ -1,9 +1,19 @@
 const INCOMPATIBLE_PAIRS = [
   ['inverted-universe', 'mirror-mode'],
+  ['inverted-universe', 'reverse-gravity'],
+  ['inverted-universe', 'control-swap'],
+  ['mirror-mode', 'control-swap'],
+  ['keyboard-roulette', 'control-swap'],
+  ['diagonal-only', 'control-swap'],
+  ['diagonal-only', 'sticky-controls'],
+  ['delayed-input', 'echo-input'],
+  ['sticky-controls', 'echo-input'],
   ['moon-gravity', 'reverse-gravity'],
   ['moon-gravity', 'zero-gravity'],
   ['reverse-gravity', 'zero-gravity'],
   ['ice-age', 'random-sensitivity'],
+  ['movement-momentum', 'ice-age'],
+  ['movement-momentum', 'zero-gravity'],
   ['spotlight', 'glitch-vision']
 ];
 
