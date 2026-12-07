@@ -1,8 +1,12 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH } from './config/constants.js';
 import { BootScene } from './scenes/BootScene.js';
+import { GameScene } from './scenes/GameScene.js';
+import { LevelSelectScene } from './scenes/LevelSelectScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
+import { PauseScene } from './scenes/PauseScene.js';
 import { PreloadScene } from './scenes/PreloadScene.js';
+import { ResultsScene } from './scenes/ResultsScene.js';
 
 export const gameConfig = {
   type: Phaser.AUTO,
@@ -11,15 +15,25 @@ export const gameConfig = {
   height: GAME_HEIGHT,
   backgroundColor: '#08090d',
 
-  scene: [BootScene, PreloadScene, MenuScene],
+  scene: [
+    BootScene,
+    PreloadScene,
+    MenuScene,
+    LevelSelectScene,
+    GameScene,
+    PauseScene,
+    ResultsScene
+  ],
 
   physics: {
     default: 'arcade',
+
     arcade: {
       gravity: {
         x: 0,
         y: 0
       },
+
       debug: false
     }
   },
