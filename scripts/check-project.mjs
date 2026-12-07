@@ -5,19 +5,46 @@ import process from 'node:process';
 const root = process.cwd();
 
 const requiredFiles = [
-  'index.html', 'package.json', 'vite.config.js', '.github/workflows/deploy.yml',
-  'src/main.js', 'src/gameConfig.js', 'src/config/constants.js', 'src/styles/main.css',
-  'src/levels/levelDefinitions.js', 'src/systems/RuntimeState.js', 'src/ui/uiFactory.js',
-  'src/gameplay/ArenaManager.js', 'src/gameplay/InputManager.js',
-  'src/gameplay/ObstacleManager.js', 'src/gameplay/Player.js',
-  'src/chaos/SeededRandom.js', 'src/chaos/MutationRegistry.js',
-  'src/chaos/MutationCompatibility.js', 'src/chaos/MutationScheduler.js',
-  'src/chaos/ChaosEngine.js', 'src/chaos/mutations/index.js',
-  'src/scenes/BootScene.js', 'src/scenes/PreloadScene.js', 'src/scenes/MenuScene.js',
-  'src/scenes/LevelSelectScene.js', 'src/scenes/GameScene.js',
-  'src/scenes/PauseScene.js', 'src/scenes/ResultsScene.js',
-  'test/foundation.test.js', 'test/scene-architecture.test.js',
-  'test/gameplay-foundation.test.js', 'test/chaos-engine.test.js'
+  'index.html',
+  'package.json',
+  'vite.config.js',
+  '.github/workflows/deploy.yml',
+  'src/main.js',
+  'src/gameConfig.js',
+  'src/config/constants.js',
+  'src/styles/main.css',
+  'src/levels/levelDefinitions.js',
+  'src/systems/RuntimeState.js',
+  'src/ui/uiFactory.js',
+  'src/gameplay/ArenaManager.js',
+  'src/gameplay/InputManager.js',
+  'src/gameplay/ObstacleManager.js',
+  'src/gameplay/Player.js',
+  'src/chaos/SeededRandom.js',
+  'src/chaos/MutationRegistry.js',
+  'src/chaos/MutationCompatibility.js',
+  'src/chaos/MutationScheduler.js',
+  'src/chaos/ChaosEngine.js',
+  'src/chaos/mutations/index.js',
+  'src/chaos/mutations/echo-input.js',
+  'src/chaos/mutations/teleport-cursor.js',
+  'src/chaos/mutations/delayed-input.js',
+  'src/chaos/mutations/sticky-controls.js',
+  'src/chaos/mutations/diagonal-only.js',
+  'src/chaos/mutations/movement-momentum.js',
+  'src/chaos/mutations/alternating-controls.js',
+  'src/chaos/mutations/control-swap.js',
+  'src/scenes/BootScene.js',
+  'src/scenes/PreloadScene.js',
+  'src/scenes/MenuScene.js',
+  'src/scenes/LevelSelectScene.js',
+  'src/scenes/GameScene.js',
+  'src/scenes/PauseScene.js',
+  'src/scenes/ResultsScene.js',
+  'test/foundation.test.js',
+  'test/scene-architecture.test.js',
+  'test/gameplay-foundation.test.js',
+  'test/chaos-engine.test.js'
 ];
 
 const failures = [];
@@ -29,85 +56,194 @@ for (const file of requiredFiles) {
 }
 
 const packagePath = path.join(root, 'package.json');
+
 if (fs.existsSync(packagePath)) {
   try {
     const pkg = JSON.parse(fs.readFileSync(packagePath, 'utf8'));
-    for (const name of ['dev', 'check', 'test', 'build', 'preview']) {
-      if (!pkg.scripts?.[name]) failures.push(`package.json missing script: ${name}`);
-    }
-    if (pkg.type !== 'module') failures.push('package.json must set "type" to "module".');
-    if (pkg.dependencies?.phaser !== '3.90.0') failures.push('phaser must be pinned to 3.90.0.');
-    if (pkg.devDependencies?.vite !== '7.2.2') failures.push('vite must be pinned to 7.2.2.');
-  } catch (e) {
-    failures.push(`package.json parse error: ${e.message}`);
-  }
-}
 
-const gameConfigPath = path.join(root, 'src/gameConfig.js');
-if (fs.existsSync(gameConfigPath)) {
-  const source = fs.readFileSync(gameConfigPath, 'utf8');
-  for (const name of ['BootScene','PreloadScene','MenuScene','LevelSelectScene','GameScene','PauseScene','ResultsScene']) {
-    if (!source.includes(name)) failures.push(`gameConfig.js missing ${name}`);
+    for (const name of ['dev', 'check', 'test', 'build', 'preview']) {
+      if (!pkg.scripts?.[name]) {
+        failures.push(`package.json missing script: ${name}`);
+      }
+    }
+
+    if (pkg.type !== 'module') {
+      failures.push('package.json must set "type" to "module".');
+    }
+
+    if (pkg.dependencies?.phaser !== '3.90.0') {
+      failures.push('phaser must be pinned to 3.90.0.');
+    }
+
+    if (pkg.devDependencies?.vite !== '7.2.2') {
+      failures.push('vite must be pinned to 7.2.2.');
+    }
+  } catch (error) {
+    failures.push(`package.json parse error: ${error.message}`);
   }
 }
 
 const constantsPath = path.join(root, 'src/config/constants.js');
+
 if (fs.existsSync(constantsPath)) {
   const source = fs.readFileSync(constantsPath, 'utf8');
-  for (const marker of ['PLAYER_CONFIG','SCORE_CONFIG','CHAOS_CONFIG','maxIntegrity: 3','acceleration: 1050','maxActive','warningDurationMs']) {
-    if (!source.includes(marker)) failures.push(`constants.js missing: ${marker}`);
+
+  for (const marker of [
+    'PLAYER_CONFIG',
+    'SCORE_CONFIG',
+    'CHAOS_CONFIG',
+    'maxIntegrity: 3',
+    'acceleration: 1050',
+    'maxActiveMutations',
+    'warningDurationMs'
+  ]) {
+    if (!source.includes(marker)) {
+      failures.push(`constants.js missing: ${marker}`);
+    }
+  }
+}
+
+const inputManagerPath = path.join(root, 'src/gameplay/InputManager.js');
+
+if (fs.existsSync(inputManagerPath)) {
+  const source = fs.readFileSync(inputManagerPath, 'utf8');
+
+  for (const marker of [
+    'delayedInputMs',
+    'echoInput',
+    'stickyControls',
+    'diagonalOnly',
+    'controlSwap',
+    'getHistoricVector',
+    'teleportPointerTarget'
+  ]) {
+    if (!source.includes(marker)) {
+      failures.push(`InputManager missing: ${marker}`);
+    }
+  }
+}
+
+const chaosEnginePath = path.join(root, 'src/chaos/ChaosEngine.js');
+
+if (fs.existsSync(chaosEnginePath)) {
+  const source = fs.readFileSync(chaosEnginePath, 'utf8');
+
+  for (const marker of [
+    'pendingEvents',
+    'trackEvent',
+    'cleanupStateEvents',
+    'chaosRandom',
+    'paused = true',
+    'paused = false'
+  ]) {
+    if (!source.includes(marker)) {
+      failures.push(`ChaosEngine missing: ${marker}`);
+    }
   }
 }
 
 const chaosIndexPath = path.join(root, 'src/chaos/mutations/index.js');
+
 if (fs.existsSync(chaosIndexPath)) {
   const source = fs.readFileSync(chaosIndexPath, 'utf8');
-  if (!source.includes('ALL_MUTATIONS')) failures.push('mutations/index.js must export ALL_MUTATIONS');
+
+  for (const marker of [
+    'ALL_MUTATIONS',
+    'echoInput',
+    'teleportCursor',
+    'delayedInput',
+    'stickyControls',
+    'diagonalOnly',
+    'movementMomentum',
+    'alternatingControls',
+    'controlSwap'
+  ]) {
+    if (!source.includes(marker)) {
+      failures.push(`mutations/index.js missing: ${marker}`);
+    }
+  }
 }
 
 const gameScenePath = path.join(root, 'src/scenes/GameScene.js');
+
 if (fs.existsSync(gameScenePath)) {
   const source = fs.readFileSync(gameScenePath, 'utf8');
-  for (const marker of ['ChaosEngine','chaosEngine.start','chaosEngine.stop','showMutationWarning','onMutationActivated','onMutationDeactivated']) {
-    if (!source.includes(marker)) failures.push(`GameScene missing: ${marker}`);
+
+  for (const marker of [
+    'ChaosEngine',
+    'chaosEngine.start',
+    'chaosEngine.stop',
+    'chaosEngine?.pause',
+    'chaosEngine?.resume',
+    'showMutationWarning',
+    'destroyWarningPanel',
+    'onMutationActivated',
+    'onMutationDeactivated'
+  ]) {
+    if (!source.includes(marker)) {
+      failures.push(`GameScene missing: ${marker}`);
+    }
   }
 }
 
-function collectJs(dir, out = []) {
-  if (!fs.existsSync(dir)) return out;
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const abs = path.join(dir, entry.name);
-    if (entry.isDirectory()) collectJs(abs, out);
-    else if (entry.name.endsWith('.js')) out.push(abs);
+function collectJs(directory, output = []) {
+  if (!fs.existsSync(directory)) {
+    return output;
   }
-  return out;
+
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const absolutePath = path.join(directory, entry.name);
+
+    if (entry.isDirectory()) {
+      collectJs(absolutePath, output);
+    } else if (entry.name.endsWith('.js')) {
+      output.push(absolutePath);
+    }
+  }
+
+  return output;
 }
 
-for (const abs of collectJs(path.join(root, 'src'))) {
-  const source = fs.readFileSync(abs, 'utf8');
-  const rel = path.relative(root, abs);
+for (const absolutePath of collectJs(path.join(root, 'src'))) {
+  const source = fs.readFileSync(absolutePath, 'utf8');
+  const relativePath = path.relative(root, absolutePath);
+
   if (source.includes('Phaser.') && !source.includes("import Phaser from 'phaser';")) {
-    failures.push(`${rel} uses Phaser without importing it.`);
+    failures.push(`${relativePath} uses Phaser without importing it.`);
   }
+
   if (source.includes('setTimeout(') || source.includes('setInterval(')) {
-    failures.push(`${rel} uses browser timers.`);
+    failures.push(`${relativePath} uses browser timers.`);
+  }
+
+  if (relativePath.includes('src/chaos/mutations/') && source.includes('Math.random(')) {
+    failures.push(`${relativePath} uses Math.random. Use context.chaosRandom instead.`);
   }
 }
 
 for (const file of ['index.html', 'src/main.js']) {
-  const abs = path.join(root, file);
-  if (!fs.existsSync(abs)) continue;
-  const source = fs.readFileSync(abs, 'utf8');
+  const absolutePath = path.join(root, file);
+
+  if (!fs.existsSync(absolutePath)) {
+    continue;
+  }
+
+  const source = fs.readFileSync(absolutePath, 'utf8');
+
   if (source.match(/(?:src|href)\s*=\s*["']\/(?!\/)/g)) {
     failures.push(`${file} has root-relative path that breaks on GitHub Pages.`);
   }
 }
 
-if (failures.length) {
-  console.error('\nCHAOS PROTOCOL Milestone 4 check failed:\n');
-  for (const f of failures) console.error(`- ${f}`);
+if (failures.length > 0) {
+  console.error('\nCHAOS PROTOCOL Milestone 5A check failed:\n');
+
+  for (const failure of failures) {
+    console.error(`- ${failure}`);
+  }
+
   console.error('');
   process.exit(1);
 }
 
-console.log('CHAOS PROTOCOL Milestone 4 check passed.');
+console.log('CHAOS PROTOCOL Milestone 5A check passed.');
