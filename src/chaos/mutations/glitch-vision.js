@@ -1,3 +1,4 @@
+import Phaser from 'phaser';
 export const glitchVision = {
   id: 'glitch-vision',
   name: 'GLITCH VISION',
