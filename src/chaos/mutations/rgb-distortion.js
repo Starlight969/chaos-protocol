@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 export const rgbDistortion = {
   id: 'rgb-distortion',
   name: 'RGB DISTORTION',
@@ -14,8 +13,8 @@ export const rgbDistortion = {
     const random = context.chaosRandom;
 
     const channels = [
-      { colour: 0xff0000, blendMode: Phaser.BlendModes.ADD },
-      { colour: 0x0000ff, blendMode: Phaser.BlendModes.ADD }
+      { colour: 0xff0000, blendMode: 1 },
+      { colour: 0x0000ff, blendMode: 1 }
     ];
 
     state.layers = channels.map(({ colour, blendMode }) => {
