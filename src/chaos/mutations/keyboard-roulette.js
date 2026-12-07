@@ -60,10 +60,11 @@ export const keyboardRoulette = {
 
     shuffle();
 
-    state.originalGetMovementVector = context.inputManager.getMovementVector.bind(context.inputManager);
+    state.originalGetMovementVector = context.inputManager.getMovementVector;
+    state.boundGetMovementVector = state.originalGetMovementVector.bind(context.inputManager);
 
     context.inputManager.getMovementVector = (px, py) => {
-      const raw = state.originalGetMovementVector(px, py);
+      const raw = state.boundGetMovementVector(px, py);
 
       if (raw.x === 0 && raw.y === 0) {
         return raw;
@@ -121,6 +122,7 @@ export const keyboardRoulette = {
     if (state.originalGetMovementVector) {
       context.inputManager.getMovementVector = state.originalGetMovementVector;
       state.originalGetMovementVector = null;
+      state.boundGetMovementVector = null;
     }
 
     state.label?.destroy();
