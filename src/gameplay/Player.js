@@ -99,6 +99,11 @@ export class Player {
     return true;
   }
 
+  getVelocity() {
+    const body=this.container?.body??null;
+    return {x:body?.velocity?.x??0,y:body?.velocity?.y??0};
+  }
+
   get x() { return this.container.x; }
   get y() { return this.container.y; }
 

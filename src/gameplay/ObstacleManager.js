@@ -59,6 +59,12 @@ export class ObstacleManager {
     }
   }
 
+  consumeAvoidedCount() {
+    const avoided=this.avoidedSinceLastRead??0;
+    this.avoidedSinceLastRead=0;
+    return avoided;
+  }
+
   destroy() {
     // Arcade Physics Group.clear(..., true) destroys each child itself.
     // Do not destroy hazards individually first, or Phaser can attempt
