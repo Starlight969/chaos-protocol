@@ -20,7 +20,8 @@ export const COLOURS = Object.freeze({
   text: 0xf5f5f7,
   muted: 0x85869a,
   grid: 0x1b1d2a,
-  panel: 0x151722
+  panel: 0x151722,
+  success: 0x35f2a6
 });
 
 export const COLOUR_STRINGS = Object.freeze({
@@ -31,7 +32,8 @@ export const COLOUR_STRINGS = Object.freeze({
   danger: '#ff416c',
   text: '#f5f5f7',
   muted: '#85869a',
-  grid: '#1b1d2a'
+  grid: '#1b1d2a',
+  success: '#35f2a6'
 });
 
 export const SCENE_KEYS = Object.freeze({
@@ -45,3 +47,23 @@ export const SCENE_KEYS = Object.freeze({
 });
 
 export const MAX_CLASSIC_LEVEL = 10;
+
+export const PLAYER_CONFIG = Object.freeze({
+  radius: 18,
+  maxIntegrity: 3,
+  acceleration: 1050,
+  maxSpeed: 310,
+  drag: 820,
+  bounce: 0.18,
+  knockback: 420,
+  invulnerabilityMs: 1050,
+  arenaPadding: 24,
+  pointerThreshold: 15
+});
+
+export const SCORE_CONFIG = Object.freeze({
+  survivalPerSecond: 100,
+  collisionPenalty: 125,
+  completionBaseBonus: 1000,
+  completionDifficultyBonus: 150
+});
