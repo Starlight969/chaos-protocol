@@ -22,6 +22,7 @@ const requiredFiles = [
   'src/systems/RuntimeState.js',
   'src/systems/ScoreManager.js',
   'src/systems/AchievementManager.js',
+  'src/systems/ChallengeManager.js',
   'src/ui/uiFactory.js',
   'src/gameplay/ArenaManager.js',
   'src/gameplay/InputManager.js',
@@ -52,7 +53,8 @@ const requiredFiles = [
   'test/scoring-system.test.js',
   'test/achievement-system.test.js',
   'test/progression-system.test.js',
-  'test/stats-and-guide.test.js'
+  'test/stats-and-guide.test.js',
+  'test/challenge-manager.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -133,10 +135,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.3'
+    packageJson.version !== '0.7.4'
   ) {
     failures.push(
-      'package.json version must be 0.7.3.'
+      'package.json version must be 0.7.4.'
     );
   }
 
@@ -205,7 +207,12 @@ if (
 checkFile(
   'src/main.js',
   [
-    "version: '0.7.3'"
+    "version: '0.7.4'",
+    'ChallengeManager',
+    'challengeManager',
+    'challengeLoadResult',
+    'loadFromLocation',
+    'game: null'
   ]
 );
 
@@ -249,6 +256,26 @@ checkFile(
     'recordDiscoveredMutations',
     'getProgress',
     'serialize'
+  ]
+);
+
+checkFile(
+  'src/systems/ChallengeManager.js',
+  [
+    'CHALLENGE_SCHEMA_VERSION',
+    'CHALLENGE_QUERY_PARAMETER',
+    'CHALLENGE_SEQUENCE_TYPE',
+    'MAX_CHALLENGE_TOKEN_LENGTH',
+    'export function createChallenge',
+    'export function encodeChallenge',
+    'export function decodeChallenge',
+    'export function parseChallengeSearch',
+    'export function createChallengeUrl',
+    'export function removeChallengeFromUrl',
+    'export class ChallengeManager',
+    'getLaunchData',
+    'getSummary',
+    'seeded-scheduler-v1'
   ]
 );
 
@@ -560,7 +587,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 7C.2 check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 8A check failed:\n'
   );
 
   for (
@@ -576,5 +603,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 7C.2 check passed. Stats and How to Play scenes are registered and driven by runtime data. Milestone 7 is complete.'
+  'CHAOS PROTOCOL Milestone 8A check passed. Versioned Friend Duel challenges can be encoded, validated and loaded from GitHub Pages URLs.'
 );
