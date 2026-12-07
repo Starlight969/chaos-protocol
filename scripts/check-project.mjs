@@ -26,14 +26,30 @@ const requiredFiles = [
   'src/chaos/MutationScheduler.js',
   'src/chaos/ChaosEngine.js',
   'src/chaos/mutations/index.js',
+  'src/chaos/mutations/inverted-universe.js',
+  'src/chaos/mutations/mirror-mode.js',
   'src/chaos/mutations/echo-input.js',
   'src/chaos/mutations/teleport-cursor.js',
   'src/chaos/mutations/delayed-input.js',
   'src/chaos/mutations/sticky-controls.js',
   'src/chaos/mutations/diagonal-only.js',
+  'src/chaos/mutations/random-sensitivity.js',
   'src/chaos/mutations/movement-momentum.js',
   'src/chaos/mutations/alternating-controls.js',
   'src/chaos/mutations/control-swap.js',
+  'src/chaos/mutations/moon-gravity.js',
+  'src/chaos/mutations/black-hole.js',
+  'src/chaos/mutations/ice-age.js',
+  'src/chaos/mutations/pinball-physics.js',
+  'src/chaos/mutations/reverse-gravity.js',
+  'src/chaos/mutations/zero-gravity.js',
+  'src/chaos/mutations/super-bounce.js',
+  'src/chaos/mutations/magnetic-attraction.js',
+  'src/chaos/mutations/magnetic-repulsion.js',
+  'src/chaos/mutations/variable-speed.js',
+  'src/chaos/mutations/glitch-vision.js',
+  'src/chaos/mutations/spotlight.js',
+  'src/chaos/mutations/moving-walls.js',
   'src/scenes/BootScene.js',
   'src/scenes/PreloadScene.js',
   'src/scenes/MenuScene.js',
@@ -156,10 +172,33 @@ if (fs.existsSync(chaosIndexPath)) {
     'diagonalOnly',
     'movementMomentum',
     'alternatingControls',
-    'controlSwap'
+    'controlSwap',
+    'blackHole',
+    'pinballPhysics',
+    'superBounce',
+    'magneticAttraction',
+    'magneticRepulsion',
+    'variableSpeed'
   ]) {
     if (!source.includes(marker)) {
       failures.push(`mutations/index.js missing: ${marker}`);
+    }
+  }
+}
+
+const compatibilityPath = path.join(root, 'src/chaos/MutationCompatibility.js');
+
+if (fs.existsSync(compatibilityPath)) {
+  const source = fs.readFileSync(compatibilityPath, 'utf8');
+
+  for (const marker of [
+    "['black-hole', 'magnetic-attraction']",
+    "['magnetic-attraction', 'magnetic-repulsion']",
+    "['pinball-physics', 'super-bounce']",
+    "['variable-speed', 'random-sensitivity']"
+  ]) {
+    if (!source.includes(marker)) {
+      failures.push(`MutationCompatibility missing pair: ${marker}`);
     }
   }
 }
@@ -178,7 +217,8 @@ if (fs.existsSync(gameScenePath)) {
     'showMutationWarning',
     'destroyWarningPanel',
     'onMutationActivated',
-    'onMutationDeactivated'
+    'onMutationDeactivated',
+    'onMutationCollision'
   ]) {
     if (!source.includes(marker)) {
       failures.push(`GameScene missing: ${marker}`);
@@ -206,7 +246,7 @@ function collectJs(directory, output = []) {
 
 for (const absolutePath of collectJs(path.join(root, 'src'))) {
   const source = fs.readFileSync(absolutePath, 'utf8');
-  const relativePath = path.relative(root, absolutePath);
+  const relativePath = path.relative(root, absolutePath).split(path.sep).join('/');
 
   if (source.includes('Phaser.') && !source.includes("import Phaser from 'phaser';")) {
     failures.push(`${relativePath} uses Phaser without importing it.`);
@@ -218,6 +258,15 @@ for (const absolutePath of collectJs(path.join(root, 'src'))) {
 
   if (relativePath.includes('src/chaos/mutations/') && source.includes('Math.random(')) {
     failures.push(`${relativePath} uses Math.random. Use context.chaosRandom instead.`);
+  }
+
+  if (
+    relativePath.includes('src/chaos/mutations/') &&
+    relativePath !== 'src/chaos/mutations/index.js' &&
+    source.includes('addEvent(') &&
+    !source.includes('trackEvent')
+  ) {
+    failures.push(`${relativePath} creates a timer event without tracking it via chaosEngine.trackEvent.`);
   }
 }
 
@@ -236,7 +285,7 @@ for (const file of ['index.html', 'src/main.js']) {
 }
 
 if (failures.length > 0) {
-  console.error('\nCHAOS PROTOCOL Milestone 5A check failed:\n');
+  console.error('\nCHAOS PROTOCOL Milestone 5B check failed:\n');
 
   for (const failure of failures) {
     console.error(`- ${failure}`);
@@ -246,4 +295,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('CHAOS PROTOCOL Milestone 5A check passed.');
+console.log('CHAOS PROTOCOL Milestone 5B check passed.');
