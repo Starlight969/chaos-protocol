@@ -40,6 +40,8 @@ export const spotlight = {
         graphics.fillCircle(px, py, 90);
       }
     });
+
+    context.chaosEngine?.trackEvent?.(state.updateEvent, state);
   },
 
   deactivate(context, state) {
