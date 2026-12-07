@@ -773,26 +773,21 @@ export class GameScene extends Phaser.Scene {
   }
 
   shutdownScene() {
-    this.countdownEvent?.remove(false);
+    // Phaser owns teardown of Scene Game Objects, Arcade Physics bodies,
+    // colliders, input listeners, and Time events during SHUTDOWN.
+    // Manually destroying them here can call into systems that Phaser
+    // has already cleared (notably Arcade Physics World.clear()).
+    // finishRound() stops the Chaos Engine while the scene is still active;
+    // for other shutdown paths, Phaser clears the scene-owned resources.
     this.countdownEvent = null;
-
-    this.destroyWarningPanel();
-
-    this.collider?.destroy?.();
+    this.warningEvent = null;
+    this.warningPanel = null;
     this.collider = null;
 
-    this.chaosEngine?.destroy();
     this.chaosEngine = null;
-
-    this.inputManager?.destroy();
     this.inputManager = null;
-
-    this.obstacleManager?.destroy();
     this.obstacleManager = null;
-
-    this.player?.destroy();
     this.player = null;
-
     this.arenaManager = null;
     this.pauseKeys = null;
   }
