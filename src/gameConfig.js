@@ -8,6 +8,7 @@ import { PreloadScene } from './scenes/PreloadScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { LevelSelectScene } from './scenes/LevelSelectScene.js';
 import { CustomChaosScene } from './scenes/CustomChaosScene.js';
+import { AchievementsScene } from './scenes/AchievementsScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { PauseScene } from './scenes/PauseScene.js';
 import { ResultsScene } from './scenes/ResultsScene.js';
@@ -25,6 +26,7 @@ export const gameConfig = {
     MenuScene,
     LevelSelectScene,
     CustomChaosScene,
+    AchievementsScene,
     GameScene,
     PauseScene,
     ResultsScene

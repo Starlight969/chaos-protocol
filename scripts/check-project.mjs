@@ -37,6 +37,7 @@ const requiredFiles = [
   'src/scenes/MenuScene.js',
   'src/scenes/LevelSelectScene.js',
   'src/scenes/CustomChaosScene.js',
+  'src/scenes/AchievementsScene.js',
   'src/scenes/GameScene.js',
   'src/scenes/PauseScene.js',
   'src/scenes/ResultsScene.js',
@@ -127,10 +128,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.0'
+    packageJson.version !== '0.7.1'
   ) {
     failures.push(
-      'package.json version must be 0.7.0.'
+      'package.json version must be 0.7.1.'
     );
   }
 
@@ -199,7 +200,21 @@ if (
 checkFile(
   'src/main.js',
   [
-    "version: '0.7.0'"
+    "version: '0.7.1'"
+  ]
+);
+
+checkFile(
+  'src/config/constants.js',
+  [
+    "achievements: 'AchievementsScene'"
+  ]
+);
+
+checkFile(
+  'src/gameConfig.js',
+  [
+    'AchievementsScene'
   ]
 );
 
@@ -234,16 +249,33 @@ checkFile(
 );
 
 checkFile(
+  'src/systems/RuntimeState.js',
+  [
+    'import {\n  AchievementManager\n}',
+    'chaos-protocol-achievements-v1',
+    'this.achievements.evaluateRun(',
+    'lastAchievementResult',
+    'loadAchievements',
+    'saveAchievements',
+    'resetProgress',
+    'getAchievementSummary'
+  ]
+);
+
+checkFile(
   'src/scenes/GameScene.js',
   [
-    "import { ScoreManager }",
+    'import { ScoreManager }',
     'new ScoreManager(',
     'this.scoreManager.update(',
     'recordMovementSample',
     'recordCollision',
     'recordMutationSurvived',
     'scoreBreakdown',
-    'MODE_SCORE_MULTIPLIERS'
+    'MODE_SCORE_MULTIPLIERS',
+    'this.activatedMutationIds',
+    'activatedMutationIds: [',
+    'achievementResult'
   ]
 );
 
@@ -252,9 +284,33 @@ checkFile(
   [
     'createGradeBadge',
     'createScoreBars',
+    'createAchievementStrip',
     'scoreBreakdown',
     'SCORE COMPOSITION',
-    'gradeColours'
+    'ACHIEVEMENT UNLOCKED',
+    'gradeColours',
+    'SCENE_KEYS.achievements'
+  ]
+);
+
+checkFile(
+  'src/scenes/AchievementsScene.js',
+  [
+    'SCENE_KEYS.achievements',
+    'getAchievements',
+    'hasDiscoveredMutation',
+    'MUTATION COLLECTION',
+    'createProgressBar',
+    'RESET ALL PROGRESS'
+  ]
+);
+
+checkFile(
+  'src/scenes/MenuScene.js',
+  [
+    'SCENE_KEYS.achievements',
+    'getAchievementSummary',
+    'ACHIEVEMENTS / COLLECTION'
   ]
 );
 
@@ -428,7 +484,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 7B.1 check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 7B.2 check failed:\n'
   );
 
   for (
@@ -444,5 +500,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 7B.1 check passed. Achievement definitions, evaluation, discovery tracking and serialization are present.'
+  'CHAOS PROTOCOL Milestone 7B.2 check passed. Achievements are wired to gameplay, persistence and the collection screen.'
 );

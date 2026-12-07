@@ -31,7 +31,12 @@ import {
   formatScore
 } from '../ui/uiFactory.js';
 
-const MODE_SCORE_MULTIPLIERS = Object.freeze({ [GAME_MODES.classic]:1,[GAME_MODES.endless]:1.15,[GAME_MODES.custom]:1,[GAME_MODES.daily]:1.25 });
+const MODE_SCORE_MULTIPLIERS = Object.freeze({
+  [GAME_MODES.classic]: 1,
+  [GAME_MODES.endless]: 1.15,
+  [GAME_MODES.custom]: 1,
+  [GAME_MODES.daily]: 1.25
+});
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -48,6 +53,7 @@ export class GameScene extends Phaser.Scene {
     this.scoreManager = null;
     this.collisions = 0;
     this.mutationsSurvived = 0;
+    this.activatedMutationIds = null;
     this.endlessPhase = 1;
 
     this.arenaManager = null;
@@ -85,11 +91,21 @@ export class GameScene extends Phaser.Scene {
 
     this.roundState = 'countdown';
     this.elapsedMs = 0;
-    this.scoreManager = null;
     this.collisions = 0;
     this.mutationsSurvived = 0;
+    this.activatedMutationIds = new Set();
     this.endlessPhase = 1;
-    this.scoreManager = new ScoreManager({difficulty:this.runConfig.difficulty,targetDurationSeconds:this.roundDurationSeconds,modeMultiplier:MODE_SCORE_MULTIPLIERS[this.mode.id]??1});
+
+    this.scoreManager = new ScoreManager({
+      difficulty:
+        this.runConfig.difficulty,
+      targetDurationSeconds:
+        this.roundDurationSeconds,
+      modeMultiplier:
+        MODE_SCORE_MULTIPLIERS[
+          this.mode.id
+        ] ?? 1
+    });
   }
 
   configureRun(data) {
@@ -640,7 +656,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.elapsedMs += delta;
-
     this.scoreManager.update(delta);
 
     const vector =
@@ -658,16 +673,29 @@ export class GameScene extends Phaser.Scene {
       acceleration
     );
 
-    this.scoreManager.recordMovementSample(vector,this.player.getVelocity());
+    this.scoreManager.recordMovementSample(
+      vector,
+      this.player.getVelocity()
+    );
+
     this.obstacleManager.update();
-    const avoided=this.obstacleManager.consumeAvoidedCount?.()??0;
-    if(avoided>0)this.scoreManager.recordObstacleAvoided(avoided);
+
+    const avoided =
+      this.obstacleManager
+        .consumeAvoidedCount?.() ?? 0;
+
+    if (avoided > 0) {
+      this.scoreManager.recordObstacleAvoided(
+        avoided
+      );
+    }
 
     if (
       this.mode.id ===
       GAME_MODES.endless
     ) {
       this.updateEndlessMode();
+
       this.timerText.setText(
         (this.elapsedMs / 1000).toFixed(1)
       );
@@ -689,7 +717,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.scoreText.setText(
-      formatScore(this.scoreManager.score)
+      formatScore(
+        this.scoreManager.score
+      )
     );
 
     this.integrityText.setText(
@@ -711,7 +741,9 @@ export class GameScene extends Phaser.Scene {
 
     this.chaosEngine.difficulty =
       phase.difficulty;
-    this.scoreManager.difficulty = phase.difficulty;
+
+    this.scoreManager.difficulty =
+      phase.difficulty;
 
     this.chaosEngine.maxActive =
       phase.maxActiveMutations;
@@ -868,6 +900,12 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMutationActivated(mutation) {
+    if (mutation?.id) {
+      this.activatedMutationIds.add(
+        mutation.id
+      );
+    }
+
     this.updateMutationHud();
 
     this.statusText
@@ -883,7 +921,9 @@ export class GameScene extends Phaser.Scene {
     ) {
       this.mutationsSurvived += 1;
 
-      this.scoreManager.recordMutationSurvived(1);
+      this.scoreManager.recordMutationSurvived(
+        1
+      );
     }
 
     this.updateMutationHud();
@@ -934,7 +974,6 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.collisions += 1;
-
     this.scoreManager.recordCollision(1);
 
     this.integrityText
@@ -1020,8 +1059,12 @@ export class GameScene extends Phaser.Scene {
     this.chaosEngine?.stop();
     this.destroyWarningPanel();
 
-    this.scoreManager.setSurvivalMs(this.elapsedMs).setCompleted(completed);
-    const breakdown=this.scoreManager.calculate();
+    this.scoreManager
+      .setSurvivalMs(this.elapsedMs)
+      .setCompleted(completed);
+
+    const breakdown =
+      this.scoreManager.calculate();
 
     const runtime =
       window.CHAOS_PROTOCOL?.runtime;
@@ -1033,8 +1076,6 @@ export class GameScene extends Phaser.Scene {
         score: 0,
         survivalMs: 0
       };
-
-
 
     const result = {
       modeId: this.mode.id,
@@ -1051,6 +1092,9 @@ export class GameScene extends Phaser.Scene {
       collisions: this.collisions,
       mutationsSurvived:
         this.mutationsSurvived,
+      activatedMutationIds: [
+        ...this.activatedMutationIds
+      ],
       integrity:
         this.player?.integrity ?? 0,
       endlessPhase:
@@ -1065,6 +1109,10 @@ export class GameScene extends Phaser.Scene {
     };
 
     runtime?.recordRun(result);
+
+    result.achievementResult =
+      runtime?.lastAchievementResult ??
+      null;
 
     this.time.delayedCall(220, () => {
       this.scene.start(
@@ -1098,5 +1146,6 @@ export class GameScene extends Phaser.Scene {
     this.scoreManager = null;
     this.arenaManager = null;
     this.pauseKeys = null;
+    this.activatedMutationIds = null;
   }
 }

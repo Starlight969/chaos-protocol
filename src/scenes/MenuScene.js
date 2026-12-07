@@ -74,7 +74,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        82,
+        78,
         'CHAOS PROTOCOL',
         {
           fontFamily: 'monospace',
@@ -89,7 +89,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        128,
+        124,
         'YOU CONTROL THE GAME. THE GAME CONTROLS EVERYTHING ELSE.',
         {
           fontFamily: 'monospace',
@@ -103,7 +103,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        158,
+        152,
         'Master the controls. Survive the mutations. Expect nothing.',
         {
           fontFamily: 'Arial',
@@ -124,16 +124,15 @@ export class MenuScene extends Phaser.Scene {
     const daily =
       createDailyChallenge();
 
-    const modeCards = [
+    const entries = [
       {
         modeId: GAME_MODES.classic,
         x: 270,
-        y: 244,
+        y: 238,
         accent: COLOURS.cyan,
-        description:
-          `10 levels / unlocked through ${String(
-            unlockedLevel
-          ).padStart(2, '0')}`,
+        description: `10 levels / unlocked through ${String(
+          unlockedLevel
+        ).padStart(2, '0')}`,
         onClick: () =>
           this.scene.start(
             SCENE_KEYS.levelSelect
@@ -142,7 +141,7 @@ export class MenuScene extends Phaser.Scene {
       {
         modeId: GAME_MODES.endless,
         x: 690,
-        y: 244,
+        y: 238,
         accent: COLOURS.purple,
         description:
           'Escalates every 30 seconds / no time limit',
@@ -150,14 +149,15 @@ export class MenuScene extends Phaser.Scene {
           this.scene.start(
             SCENE_KEYS.game,
             {
-              modeId: GAME_MODES.endless
+              modeId:
+                GAME_MODES.endless
             }
           )
       },
       {
         modeId: GAME_MODES.custom,
         x: 270,
-        y: 326,
+        y: 318,
         accent: COLOURS.purple,
         description:
           'Choose pool, duration, cadence and stack',
@@ -169,10 +169,9 @@ export class MenuScene extends Phaser.Scene {
       {
         modeId: GAME_MODES.daily,
         x: 690,
-        y: 326,
+        y: 318,
         accent: COLOURS.danger,
-        description:
-          `${daily.dateKey} UTC / shared 90-second seed`,
+        description: `${daily.dateKey} UTC / shared 90-second seed`,
         onClick: () =>
           this.scene.start(
             SCENE_KEYS.game,
@@ -185,48 +184,48 @@ export class MenuScene extends Phaser.Scene {
       {
         modeId: GAME_MODES.survival,
         x: 270,
-        y: 408,
+        y: 398,
         accent: COLOURS.danger
       },
       {
         modeId: GAME_MODES.roulette,
         x: 690,
-        y: 408,
+        y: 398,
         accent: COLOURS.warning
       },
       {
         modeId: GAME_MODES.boss,
         x: 270,
-        y: 490,
+        y: 478,
         accent: COLOURS.danger
       },
       {
         modeId: GAME_MODES.friendDuel,
         x: 690,
-        y: 490,
+        y: 478,
         accent: COLOURS.cyan
       }
     ];
 
-    for (const card of modeCards) {
+    for (const entry of entries) {
       const mode = getGameModeConfig(
-        card.modeId
+        entry.modeId
       );
 
       createButton(this, {
-        x: card.x,
-        y: card.y,
+        x: entry.x,
+        y: entry.y,
         width: 380,
-        height: 64,
+        height: 62,
         label: mode.available
           ? `${mode.name} / READY`
           : `${mode.name} / UNAVAILABLE`,
         description:
-          card.description ??
+          entry.description ??
           mode.description,
-        accent: card.accent,
+        accent: entry.accent,
         enabled: mode.available,
-        onClick: card.onClick
+        onClick: entry.onClick
       });
     }
 
@@ -240,10 +239,18 @@ export class MenuScene extends Phaser.Scene {
         GAME_MODES.daily
       );
 
+    const summary =
+      runtime?.getAchievementSummary?.() ?? {
+        unlockedCount: 0,
+        totalAchievements: 5,
+        discoveredMutationCount: 0,
+        totalMutations: 50
+      };
+
     this.add
       .text(
         this.scale.width / 2,
-        554,
+        538,
         `ENDLESS BEST ${(
           (endlessBest?.survivalMs ?? 0) /
           1000
@@ -258,8 +265,21 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    this.add
+      .text(
+        this.scale.width / 2,
+        560,
+        `ACHIEVEMENTS ${summary.unlockedCount}/${summary.totalAchievements}   /   MUTATIONS DISCOVERED ${summary.discoveredMutationCount}/${summary.totalMutations}`,
+        {
+          fontFamily: 'monospace',
+          fontSize: '11px',
+          color: '#fbbf24'
+        }
+      )
+      .setOrigin(0.5);
+
     createButton(this, {
-      x: this.scale.width / 2,
+      x: 270,
       y: 616,
       width: 380,
       height: 46,
@@ -272,6 +292,19 @@ export class MenuScene extends Phaser.Scene {
             modeId: GAME_MODES.classic,
             levelId: 1
           }
+        )
+    });
+
+    createButton(this, {
+      x: 690,
+      y: 616,
+      width: 380,
+      height: 46,
+      label: 'ACHIEVEMENTS / COLLECTION',
+      accent: COLOURS.warning,
+      onClick: () =>
+        this.scene.start(
+          SCENE_KEYS.achievements
         )
     });
   }
