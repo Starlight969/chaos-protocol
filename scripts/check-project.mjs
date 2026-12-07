@@ -1,21 +1,448 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
-const root=process.cwd(),failures=[];
-const required=['index.html','package.json','package-lock.json','vite.config.js','.github/workflows/deploy.yml','src/main.js','src/gameConfig.js','src/config/constants.js','src/styles/main.css','src/levels/levelDefinitions.js','src/modes/GameModeConfig.js','src/modes/ModeRuntime.js','src/systems/RuntimeState.js','src/systems/ScoreManager.js','src/ui/uiFactory.js','src/gameplay/ArenaManager.js','src/gameplay/InputManager.js','src/gameplay/ObstacleManager.js','src/gameplay/Player.js','src/chaos/SeededRandom.js','src/chaos/MutationRegistry.js','src/chaos/MutationCompatibility.js','src/chaos/MutationScheduler.js','src/chaos/ChaosEngine.js','src/chaos/mutations/index.js','src/scenes/BootScene.js','src/scenes/PreloadScene.js','src/scenes/MenuScene.js','src/scenes/LevelSelectScene.js','src/scenes/CustomChaosScene.js','src/scenes/GameScene.js','src/scenes/PauseScene.js','src/scenes/ResultsScene.js','test/foundation.test.js','test/scene-architecture.test.js','test/gameplay-foundation.test.js','test/chaos-engine.test.js','test/game-modes.test.js','test/scoring-system.test.js'];
-for(const file of required)if(!fs.existsSync(path.join(root,file)))failures.push(`Missing required file: ${file}`);
-function readJson(file){try{return JSON.parse(fs.readFileSync(path.join(root,file),'utf8'));}catch(e){failures.push(`${file} parse error: ${e.message}`);return null;}}
-const pkg=readJson('package.json'),lock=readJson('package-lock.json');
-if(pkg){if(pkg.version!=='0.7.0')failures.push('package.json version must be 0.7.0.');if(pkg.type!=='module')failures.push('package.json must use ES modules.');if(pkg.dependencies?.phaser!=='3.90.0')failures.push('Phaser must be pinned to 3.90.0.');if(pkg.devDependencies?.vite!=='7.2.2')failures.push('Vite must be pinned to 7.2.2.');for(const s of ['dev','check','test','build','preview'])if(!pkg.scripts?.[s])failures.push(`Missing package script: ${s}`);}
-if(pkg&&lock&&(lock.version!==pkg.version||lock.packages?.['']?.version!==pkg.version))failures.push('package-lock.json root versions must match package.json.');
-function check(file,markers){if(!fs.existsSync(path.join(root,file)))return;const s=fs.readFileSync(path.join(root,file),'utf8');for(const m of markers)if(!s.includes(m))failures.push(`${file} missing: ${m}`);}
-check('src/main.js',["version: '0.7.0'"]);
-check('src/systems/ScoreManager.js',['export class ScoreManager','getPerformanceGrade','recordMovementSample','recordObstacleAvoided','recordMutationSurvived','calculate']);
-check('src/scenes/GameScene.js',["import { ScoreManager }",'new ScoreManager(','this.scoreManager.update(','recordMovementSample','recordCollision','recordMutationSurvived','scoreBreakdown','MODE_SCORE_MULTIPLIERS']);
-check('src/scenes/ResultsScene.js',['createGradeBadge','createScoreBars','scoreBreakdown','SCORE COMPOSITION','gradeColours']);
-const md=path.join(root,'src/chaos/mutations');if(fs.existsSync(md)){const n=fs.readdirSync(md).filter(f=>f.endsWith('.js')&&f!=='index.js').length;if(n!==50)failures.push(`Expected 50 mutation modules, found ${n}.`);}
-function collect(d,out=[]){if(!fs.existsSync(d))return out;for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())collect(p,out);else if(e.name.endsWith('.js'))out.push(p);}return out;}
-for(const p of collect(path.join(root,'src'))){const s=fs.readFileSync(p,'utf8'),rel=path.relative(root,p).split(path.sep).join('/');if(s.includes('Phaser.')&&!s.includes("import Phaser from 'phaser';"))failures.push(`${rel} uses Phaser without importing it.`);if(s.includes('setTimeout(')||s.includes('setInterval('))failures.push(`${rel} uses forbidden browser timers.`);if(rel.includes('src/chaos/mutations/')&&s.includes('Math.random('))failures.push(`${rel} uses Math.random.`);if(rel.includes('src/chaos/mutations/')&&rel!=='src/chaos/mutations/index.js'&&s.includes('addEvent(')&&!s.includes('trackEvent'))failures.push(`${rel} creates an untracked timer event.`);}
-for(const file of ['index.html','src/main.js']){const p=path.join(root,file);if(fs.existsSync(p)&&fs.readFileSync(p,'utf8').match(/(?:src|href)\s*=\s*["']\/(?!\/)/g))failures.push(`${file} contains a root-relative path.`);}
-if(failures.length){console.error('\nCHAOS PROTOCOL Milestone 7A.2 check failed:\n');for(const x of failures)console.error(`- ${x}`);console.error('');process.exit(1);}
-console.log('CHAOS PROTOCOL Milestone 7A.2 check passed. Weighted scoring drives live gameplay and the results screen.');
+
+const root = process.cwd();
+const failures = [];
+
+const requiredFiles = [
+  'index.html',
+  'package.json',
+  'package-lock.json',
+  'vite.config.js',
+  '.github/workflows/deploy.yml',
+  'src/main.js',
+  'src/gameConfig.js',
+  'src/config/constants.js',
+  'src/styles/main.css',
+  'src/levels/levelDefinitions.js',
+  'src/modes/GameModeConfig.js',
+  'src/modes/ModeRuntime.js',
+  'src/systems/RuntimeState.js',
+  'src/systems/ScoreManager.js',
+  'src/systems/AchievementManager.js',
+  'src/ui/uiFactory.js',
+  'src/gameplay/ArenaManager.js',
+  'src/gameplay/InputManager.js',
+  'src/gameplay/ObstacleManager.js',
+  'src/gameplay/Player.js',
+  'src/chaos/SeededRandom.js',
+  'src/chaos/MutationRegistry.js',
+  'src/chaos/MutationCompatibility.js',
+  'src/chaos/MutationScheduler.js',
+  'src/chaos/ChaosEngine.js',
+  'src/chaos/mutations/index.js',
+  'src/scenes/BootScene.js',
+  'src/scenes/PreloadScene.js',
+  'src/scenes/MenuScene.js',
+  'src/scenes/LevelSelectScene.js',
+  'src/scenes/CustomChaosScene.js',
+  'src/scenes/GameScene.js',
+  'src/scenes/PauseScene.js',
+  'src/scenes/ResultsScene.js',
+  'test/foundation.test.js',
+  'test/scene-architecture.test.js',
+  'test/gameplay-foundation.test.js',
+  'test/chaos-engine.test.js',
+  'test/game-modes.test.js',
+  'test/scoring-system.test.js',
+  'test/achievement-system.test.js'
+];
+
+for (const file of requiredFiles) {
+  if (
+    !fs.existsSync(
+      path.join(root, file)
+    )
+  ) {
+    failures.push(
+      `Missing required file: ${file}`
+    );
+  }
+}
+
+function readJson(relativePath) {
+  const absolutePath =
+    path.join(root, relativePath);
+
+  if (
+    !fs.existsSync(absolutePath)
+  ) {
+    failures.push(
+      `Missing JSON file: ${relativePath}`
+    );
+
+    return null;
+  }
+
+  try {
+    return JSON.parse(
+      fs.readFileSync(
+        absolutePath,
+        'utf8'
+      )
+    );
+  } catch (error) {
+    failures.push(
+      `${relativePath} parse error: ${error.message}`
+    );
+
+    return null;
+  }
+}
+
+function checkFile(
+  relativePath,
+  markers
+) {
+  const absolutePath =
+    path.join(root, relativePath);
+
+  if (
+    !fs.existsSync(absolutePath)
+  ) {
+    return;
+  }
+
+  const source =
+    fs.readFileSync(
+      absolutePath,
+      'utf8'
+    );
+
+  for (const marker of markers) {
+    if (!source.includes(marker)) {
+      failures.push(
+        `${relativePath} missing: ${marker}`
+      );
+    }
+  }
+}
+
+const packageJson =
+  readJson('package.json');
+
+const packageLock =
+  readJson('package-lock.json');
+
+if (packageJson) {
+  if (
+    packageJson.version !== '0.7.0'
+  ) {
+    failures.push(
+      'package.json version must be 0.7.0.'
+    );
+  }
+
+  if (
+    packageJson.type !== 'module'
+  ) {
+    failures.push(
+      'package.json must use ES modules.'
+    );
+  }
+
+  if (
+    packageJson.dependencies?.phaser !==
+    '3.90.0'
+  ) {
+    failures.push(
+      'Phaser must be pinned to 3.90.0.'
+    );
+  }
+
+  if (
+    packageJson.devDependencies?.vite !==
+    '7.2.2'
+  ) {
+    failures.push(
+      'Vite must be pinned to 7.2.2.'
+    );
+  }
+
+  for (
+    const script of [
+      'dev',
+      'check',
+      'test',
+      'build',
+      'preview'
+    ]
+  ) {
+    if (
+      !packageJson.scripts?.[script]
+    ) {
+      failures.push(
+        `Missing package script: ${script}`
+      );
+    }
+  }
+}
+
+if (
+  packageJson &&
+  packageLock
+) {
+  if (
+    packageLock.version !==
+      packageJson.version ||
+    packageLock.packages?.['']
+      ?.version !==
+      packageJson.version
+  ) {
+    failures.push(
+      'package-lock.json root versions must match package.json.'
+    );
+  }
+}
+
+checkFile(
+  'src/main.js',
+  [
+    "version: '0.7.0'"
+  ]
+);
+
+checkFile(
+  'src/systems/ScoreManager.js',
+  [
+    'export class ScoreManager',
+    'getPerformanceGrade',
+    'recordMovementSample',
+    'recordObstacleAvoided',
+    'recordMutationSurvived',
+    'getAccuracyConfidence',
+    'calculate'
+  ]
+);
+
+checkFile(
+  'src/systems/AchievementManager.js',
+  [
+    'ACHIEVEMENT_DEFINITIONS',
+    'export class AchievementManager',
+    'evaluateRun',
+    'recordDiscoveredMutations',
+    'getProgress',
+    'serialize',
+    "'unbreakable'",
+    "'adaptation-master'",
+    "'chaos-survivor'",
+    "'untouchable'",
+    "'glitch-hunter'"
+  ]
+);
+
+checkFile(
+  'src/scenes/GameScene.js',
+  [
+    "import { ScoreManager }",
+    'new ScoreManager(',
+    'this.scoreManager.update(',
+    'recordMovementSample',
+    'recordCollision',
+    'recordMutationSurvived',
+    'scoreBreakdown',
+    'MODE_SCORE_MULTIPLIERS'
+  ]
+);
+
+checkFile(
+  'src/scenes/ResultsScene.js',
+  [
+    'createGradeBadge',
+    'createScoreBars',
+    'scoreBreakdown',
+    'SCORE COMPOSITION',
+    'gradeColours'
+  ]
+);
+
+const mutationDirectory =
+  path.join(
+    root,
+    'src/chaos/mutations'
+  );
+
+if (
+  fs.existsSync(
+    mutationDirectory
+  )
+) {
+  const mutationCount =
+    fs.readdirSync(
+      mutationDirectory
+    ).filter(
+      (file) =>
+        file.endsWith('.js') &&
+        file !== 'index.js'
+    ).length;
+
+  if (mutationCount !== 50) {
+    failures.push(
+      `Expected 50 mutation modules, found ${mutationCount}.`
+    );
+  }
+}
+
+function collectJavaScriptFiles(
+  directory,
+  output = []
+) {
+  if (
+    !fs.existsSync(directory)
+  ) {
+    return output;
+  }
+
+  for (
+    const entry of
+    fs.readdirSync(
+      directory,
+      {
+        withFileTypes: true
+      }
+    )
+  ) {
+    const absolutePath =
+      path.join(
+        directory,
+        entry.name
+      );
+
+    if (entry.isDirectory()) {
+      collectJavaScriptFiles(
+        absolutePath,
+        output
+      );
+    } else if (
+      entry.name.endsWith('.js')
+    ) {
+      output.push(
+        absolutePath
+      );
+    }
+  }
+
+  return output;
+}
+
+for (
+  const absolutePath of
+  collectJavaScriptFiles(
+    path.join(root, 'src')
+  )
+) {
+  const source =
+    fs.readFileSync(
+      absolutePath,
+      'utf8'
+    );
+
+  const relativePath =
+    path
+      .relative(
+        root,
+        absolutePath
+      )
+      .split(path.sep)
+      .join('/');
+
+  if (
+    source.includes('Phaser.') &&
+    !source.includes(
+      "import Phaser from 'phaser';"
+    )
+  ) {
+    failures.push(
+      `${relativePath} uses Phaser without importing it.`
+    );
+  }
+
+  if (
+    source.includes('setTimeout(') ||
+    source.includes('setInterval(')
+  ) {
+    failures.push(
+      `${relativePath} uses forbidden browser timers.`
+    );
+  }
+
+  if (
+    relativePath.includes(
+      'src/chaos/mutations/'
+    ) &&
+    source.includes('Math.random(')
+  ) {
+    failures.push(
+      `${relativePath} uses Math.random.`
+    );
+  }
+
+  if (
+    relativePath.includes(
+      'src/chaos/mutations/'
+    ) &&
+    relativePath !==
+      'src/chaos/mutations/index.js' &&
+    source.includes('addEvent(') &&
+    !source.includes('trackEvent')
+  ) {
+    failures.push(
+      `${relativePath} creates an untracked timer event.`
+    );
+  }
+}
+
+for (
+  const file of [
+    'index.html',
+    'src/main.js'
+  ]
+) {
+  const absolutePath =
+    path.join(root, file);
+
+  if (
+    !fs.existsSync(absolutePath)
+  ) {
+    continue;
+  }
+
+  const source =
+    fs.readFileSync(
+      absolutePath,
+      'utf8'
+    );
+
+  if (
+    source.match(
+      /(?:src|href)\s*=\s*["']\/(?!\/)/g
+    )
+  ) {
+    failures.push(
+      `${file} contains a root-relative path.`
+    );
+  }
+}
+
+if (failures.length > 0) {
+  console.error(
+    '\nCHAOS PROTOCOL Milestone 7B.1 check failed:\n'
+  );
+
+  for (
+    const failure of failures
+  ) {
+    console.error(
+      `- ${failure}`
+    );
+  }
+
+  console.error('');
+  process.exit(1);
+}
+
+console.log(
+  'CHAOS PROTOCOL Milestone 7B.1 check passed. Achievement definitions, evaluation, discovery tracking and serialization are present.'
+);
