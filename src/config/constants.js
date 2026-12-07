@@ -21,7 +21,8 @@ export const COLOURS = Object.freeze({
   muted: 0x85869a,
   grid: 0x1b1d2a,
   panel: 0x151722,
-  success: 0x35f2a6
+  success: 0x35f2a6,
+  warning: 0xfbbf24
 });
 
 export const COLOUR_STRINGS = Object.freeze({
@@ -33,7 +34,8 @@ export const COLOUR_STRINGS = Object.freeze({
   text: '#f5f5f7',
   muted: '#85869a',
   grid: '#1b1d2a',
-  success: '#35f2a6'
+  success: '#35f2a6',
+  warning: '#fbbf24'
 });
 
 export const SCENE_KEYS = Object.freeze({
@@ -64,6 +66,18 @@ export const PLAYER_CONFIG = Object.freeze({
 export const SCORE_CONFIG = Object.freeze({
   survivalPerSecond: 100,
   collisionPenalty: 125,
+  collisionPenaltyMultiplier: 1,
+  mutationSurvivedBonus: 250,
   completionBaseBonus: 1000,
   completionDifficultyBonus: 150
+});
+
+export const CHAOS_CONFIG = Object.freeze({
+  warningDurationMs: 2200,
+  minMutationIntervalMs: 8000,
+  maxMutationIntervalMs: 18000,
+  maxActiveMutations: 3,
+  repeatMultiplier: 0.28,
+  minWeight: 0.05,
+  historyCapacity: 10
 });
