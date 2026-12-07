@@ -1,11 +1,15 @@
 import Phaser from 'phaser';
-import { GAME_HEIGHT, GAME_WIDTH } from './config/constants.js';
+import {
+  GAME_HEIGHT,
+  GAME_WIDTH
+} from './config/constants.js';
 import { BootScene } from './scenes/BootScene.js';
-import { GameScene } from './scenes/GameScene.js';
-import { LevelSelectScene } from './scenes/LevelSelectScene.js';
-import { MenuScene } from './scenes/MenuScene.js';
-import { PauseScene } from './scenes/PauseScene.js';
 import { PreloadScene } from './scenes/PreloadScene.js';
+import { MenuScene } from './scenes/MenuScene.js';
+import { LevelSelectScene } from './scenes/LevelSelectScene.js';
+import { CustomChaosScene } from './scenes/CustomChaosScene.js';
+import { GameScene } from './scenes/GameScene.js';
+import { PauseScene } from './scenes/PauseScene.js';
 import { ResultsScene } from './scenes/ResultsScene.js';
 
 export const gameConfig = {
@@ -20,6 +24,7 @@ export const gameConfig = {
     PreloadScene,
     MenuScene,
     LevelSelectScene,
+    CustomChaosScene,
     GameScene,
     PauseScene,
     ResultsScene

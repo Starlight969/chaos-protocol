@@ -31,18 +31,33 @@ export class ResultsScene extends Phaser.Scene {
 
     this.result = {
       modeId: mode.id,
-      modeName: data.modeName ?? mode.name,
-      levelId: data.levelId ?? 1,
-      completed: Boolean(data.completed),
+      modeName:
+        data.modeName ?? mode.name,
+      levelId: data.levelId ?? 0,
+      levelName:
+        data.levelName ?? mode.name,
+      completed:
+        Boolean(data.completed),
       score: data.score ?? 0,
-      survivalMs: data.survivalMs ?? 0,
+      survivalMs:
+        data.survivalMs ?? 0,
       targetDurationSeconds:
-        data.targetDurationSeconds ?? 0,
+        data.targetDurationSeconds ??
+        null,
       bonus: data.bonus ?? 0,
-      collisions: data.collisions ?? 0,
+      collisions:
+        data.collisions ?? 0,
       mutationsSurvived:
         data.mutationsSurvived ?? 0,
-      integrity: data.integrity ?? 0
+      integrity: data.integrity ?? 0,
+      endlessPhase:
+        data.endlessPhase ?? 1,
+      restartData:
+        data.restartData ?? {
+          modeId: mode.id
+        },
+      newBest:
+        Boolean(data.newBest)
     };
   }
 
@@ -53,13 +68,18 @@ export class ResultsScene extends Phaser.Scene {
 
     createGridBackground(this, 0.3);
 
-    const level = getClassicLevel(
-      this.result.levelId
-    );
+    const isClassic =
+      this.result.modeId ===
+      GAME_MODES.classic;
+
+    const level = isClassic
+      ? getClassicLevel(
+          this.result.levelId
+        )
+      : null;
 
     const nextLevel =
-      this.result.modeId ===
-      GAME_MODES.classic
+      isClassic
         ? getNextClassicLevel(
             this.result.levelId
           )
@@ -67,36 +87,54 @@ export class ResultsScene extends Phaser.Scene {
 
     this.createHeader(level);
     this.createResultPanel(level);
-    this.createButtons(level, nextLevel);
+    this.createButtons(
+      level,
+      nextLevel
+    );
   }
 
   createHeader(level) {
+    let headline =
+      this.result.completed
+        ? 'PROTOCOL COMPLETE'
+        : 'PROTOCOL FAILED';
+
+    if (
+      this.result.modeId ===
+      GAME_MODES.endless
+    ) {
+      headline = 'ENDLESS RUN TERMINATED';
+    }
+
     this.add
       .text(
         this.scale.width / 2,
-        82,
-        this.result.completed
-          ? 'PROTOCOL COMPLETE'
-          : 'PROTOCOL FAILED',
+        76,
+        headline,
         {
           fontFamily: 'monospace',
-          fontSize: '32px',
+          fontSize: '31px',
           fontStyle: 'bold',
-          color: this.result.completed
-            ? '#22d3ee'
-            : '#ff416c',
+          color:
+            this.result.completed
+              ? '#22d3ee'
+              : '#ff416c',
           letterSpacing: 2
         }
       )
       .setOrigin(0.5);
 
+    const subtitle = level
+      ? `${this.result.modeName} / LEVEL ${formatLevelId(
+          level.id
+        )} / ${level.name}`
+      : `${this.result.modeName} / ${this.result.levelName}`;
+
     this.add
       .text(
         this.scale.width / 2,
-        124,
-        `${this.result.modeName} / LEVEL ${formatLevelId(
-          level.id
-        )} / ${level.name}`,
+        118,
+        subtitle,
         {
           fontFamily: 'monospace',
           fontSize: '13px',
@@ -104,13 +142,30 @@ export class ResultsScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
+
+    if (this.result.newBest) {
+      this.add
+        .text(
+          this.scale.width / 2,
+          148,
+          'NEW LOCAL BEST',
+          {
+            fontFamily: 'monospace',
+            fontSize: '12px',
+            fontStyle: 'bold',
+            color: '#fbbf24',
+            letterSpacing: 3
+          }
+        )
+        .setOrigin(0.5);
+    }
   }
 
   createResultPanel(level) {
     this.add
       .rectangle(
         this.scale.width / 2,
-        326,
+        330,
         600,
         310,
         COLOURS.backgroundSecondary,
@@ -162,15 +217,25 @@ export class ResultsScene extends Phaser.Scene {
         '#f5f5f7'
       ],
       [
-        'DIFFICULTY',
-        String(level.difficulty),
+        this.result.modeId ===
+        GAME_MODES.endless
+          ? 'FINAL PHASE'
+          : 'DIFFICULTY',
+        this.result.modeId ===
+        GAME_MODES.endless
+          ? String(
+              this.result.endlessPhase
+            )
+          : String(
+              level?.difficulty ?? 8
+            ),
         '#f5f5f7'
       ]
     ];
 
     rows.forEach(
       ([label, value, colour], index) => {
-        const y = 204 + index * 38;
+        const y = 208 + index * 38;
 
         this.add
           .text(220, y, label, {
@@ -190,25 +255,10 @@ export class ResultsScene extends Phaser.Scene {
           .setOrigin(1, 0.5);
       }
     );
-
-    this.add
-      .text(
-        this.scale.width / 2,
-        506,
-        this.result.completed
-          ? 'The next Classic level is unlocked for this browser session.'
-          : 'Zero integrity ends the protocol. Retry and survive the full timer.',
-        {
-          fontFamily: 'Arial',
-          fontSize: '12px',
-          color: '#85869a'
-        }
-      )
-      .setOrigin(0.5);
   }
 
   createButtons(level, nextLevel) {
-    const y = 576;
+    const y = 570;
 
     createButton(this, {
       x: 268,
@@ -220,30 +270,58 @@ export class ResultsScene extends Phaser.Scene {
       onClick: () =>
         this.scene.start(
           SCENE_KEYS.game,
-          {
-            modeId: this.result.modeId,
-            levelId: level.id
-          }
+          this.result.restartData
         )
     });
+
+    const middleLabel =
+      this.result.modeId ===
+      GAME_MODES.custom
+        ? 'CUSTOM SETUP'
+        : this.result.modeId ===
+          GAME_MODES.classic
+          ? 'LEVELS'
+          : 'MAIN MENU';
 
     createButton(this, {
       x: 480,
       y,
       width: 180,
       height: 48,
-      label: 'LEVELS',
+      label: middleLabel,
       accent: COLOURS.purple,
-      onClick: () =>
+      onClick: () => {
+        if (
+          this.result.modeId ===
+          GAME_MODES.custom
+        ) {
+          this.scene.start(
+            SCENE_KEYS.customChaos
+          );
+          return;
+        }
+
+        if (
+          this.result.modeId ===
+          GAME_MODES.classic
+        ) {
+          this.scene.start(
+            SCENE_KEYS.levelSelect
+          );
+          return;
+        }
+
         this.scene.start(
-          SCENE_KEYS.levelSelect
-        )
+          SCENE_KEYS.menu
+        );
+      }
     });
 
-    const hasNext = Boolean(
+    const hasNext =
+      this.result.modeId ===
+        GAME_MODES.classic &&
       this.result.completed &&
-      nextLevel
-    );
+      Boolean(nextLevel);
 
     createButton(this, {
       x: 692,
@@ -259,14 +337,17 @@ export class ResultsScene extends Phaser.Scene {
           this.scene.start(
             SCENE_KEYS.game,
             {
-              modeId: GAME_MODES.classic,
+              modeId:
+                GAME_MODES.classic,
               levelId: nextLevel.id
             }
           );
           return;
         }
 
-        this.scene.start(SCENE_KEYS.menu);
+        this.scene.start(
+          SCENE_KEYS.menu
+        );
       }
     });
 
@@ -274,7 +355,7 @@ export class ResultsScene extends Phaser.Scene {
       this.add
         .text(
           this.scale.width / 2,
-          628,
+          622,
           `LEVEL ${formatLevelId(
             nextLevel.id
           )} UNLOCKED / ${nextLevel.name}`,

@@ -43,6 +43,7 @@ export const SCENE_KEYS = Object.freeze({
   preload: 'PreloadScene',
   menu: 'MenuScene',
   levelSelect: 'LevelSelectScene',
+  customChaos: 'CustomChaosScene',
   game: 'GameScene',
   pause: 'PauseScene',
   results: 'ResultsScene'

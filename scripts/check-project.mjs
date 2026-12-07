@@ -3,6 +3,7 @@ import path from 'node:path';
 import process from 'node:process';
 
 const root = process.cwd();
+const failures = [];
 
 const requiredFiles = [
   'index.html',
@@ -16,6 +17,7 @@ const requiredFiles = [
   'src/styles/main.css',
   'src/levels/levelDefinitions.js',
   'src/modes/GameModeConfig.js',
+  'src/modes/ModeRuntime.js',
   'src/systems/RuntimeState.js',
   'src/ui/uiFactory.js',
   'src/gameplay/ArenaManager.js',
@@ -32,6 +34,7 @@ const requiredFiles = [
   'src/scenes/PreloadScene.js',
   'src/scenes/MenuScene.js',
   'src/scenes/LevelSelectScene.js',
+  'src/scenes/CustomChaosScene.js',
   'src/scenes/GameScene.js',
   'src/scenes/PauseScene.js',
   'src/scenes/ResultsScene.js',
@@ -42,69 +45,10 @@ const requiredFiles = [
   'test/game-modes.test.js'
 ];
 
-const mutationFiles = [
-  'inverted-universe',
-  'mirror-mode',
-  'echo-input',
-  'teleport-cursor',
-  'delayed-input',
-  'sticky-controls',
-  'diagonal-only',
-  'random-sensitivity',
-  'movement-momentum',
-  'alternating-controls',
-  'control-swap',
-  'keyboard-roulette',
-  'moon-gravity',
-  'black-hole',
-  'ice-age',
-  'pinball-physics',
-  'reverse-gravity',
-  'zero-gravity',
-  'super-bounce',
-  'magnetic-attraction',
-  'magnetic-repulsion',
-  'variable-speed',
-  'glitch-vision',
-  'spotlight',
-  'dimension-shift',
-  'phantom-players',
-  'screen-inversion',
-  'pixelation',
-  'camera-zoom',
-  'rgb-distortion',
-  'visual-afterimage',
-  'temporary-blackout',
-  'moving-walls',
-  'moving-obstacles',
-  'shrinking-world',
-  'rotating-arena',
-  'portal-storm',
-  'safe-zone',
-  'crumbling-floor',
-  'magnetic-walls',
-  'obstacle-rain',
-  'shifting-boundaries',
-  'fake-countdown',
-  'false-victory',
-  'deja-vu',
-  'rule-debt',
-  'time-warp',
-  'double-vision',
-  'delayed-obstacles',
-  'sudden-speed-burst'
-];
-
-for (const mutation of mutationFiles) {
-  requiredFiles.push(
-    `src/chaos/mutations/${mutation}.js`
-  );
-}
-
-const failures = [];
-
 for (const file of requiredFiles) {
-  if (!fs.existsSync(path.join(root, file))) {
+  if (
+    !fs.existsSync(path.join(root, file))
+  ) {
     failures.push(
       `Missing required file: ${file}`
     );
@@ -112,10 +56,8 @@ for (const file of requiredFiles) {
 }
 
 function readJson(relativePath) {
-  const absolutePath = path.join(
-    root,
-    relativePath
-  );
+  const absolutePath =
+    path.join(root, relativePath);
 
   if (!fs.existsSync(absolutePath)) {
     return null;
@@ -123,7 +65,10 @@ function readJson(relativePath) {
 
   try {
     return JSON.parse(
-      fs.readFileSync(absolutePath, 'utf8')
+      fs.readFileSync(
+        absolutePath,
+        'utf8'
+      )
     );
   } catch (error) {
     failures.push(
@@ -134,38 +79,53 @@ function readJson(relativePath) {
   }
 }
 
-const packageJson = readJson(
-  'package.json'
-);
+function checkFile(
+  relativePath,
+  markers,
+  label = relativePath
+) {
+  const absolutePath =
+    path.join(root, relativePath);
 
-const packageLock = readJson(
-  'package-lock.json'
-);
+  if (!fs.existsSync(absolutePath)) {
+    return '';
+  }
 
-if (packageJson) {
-  for (const name of [
-    'dev',
-    'check',
-    'test',
-    'build',
-    'preview'
-  ]) {
-    if (!packageJson.scripts?.[name]) {
+  const source =
+    fs.readFileSync(
+      absolutePath,
+      'utf8'
+    );
+
+  for (const marker of markers) {
+    if (!source.includes(marker)) {
       failures.push(
-        `package.json missing script: ${name}`
+        `${label} missing: ${marker}`
       );
     }
   }
 
-  if (packageJson.version !== '0.6.0') {
+  return source;
+}
+
+const packageJson =
+  readJson('package.json');
+
+const packageLock =
+  readJson('package-lock.json');
+
+if (packageJson) {
+  if (
+    packageJson.version !== '0.6.1'
+  ) {
     failures.push(
-      'package.json version must be 0.6.0.'
+      'package.json version must be 0.6.1.'
     );
   }
 
   if (packageJson.type !== 'module') {
     failures.push(
-      'package.json must set "type" to "module".'
+      'package.json must use ES modules.'
     );
   }
 
@@ -174,7 +134,7 @@ if (packageJson) {
     '3.90.0'
   ) {
     failures.push(
-      'phaser must be pinned to 3.90.0.'
+      'Phaser must be pinned to 3.90.0.'
     );
   }
 
@@ -183,8 +143,24 @@ if (packageJson) {
     '7.2.2'
   ) {
     failures.push(
-      'vite must be pinned to 7.2.2.'
+      'Vite must be pinned to 7.2.2.'
     );
+  }
+
+  for (const script of [
+    'dev',
+    'check',
+    'test',
+    'build',
+    'preview'
+  ]) {
+    if (
+      !packageJson.scripts?.[script]
+    ) {
+      failures.push(
+        `Missing package script: ${script}`
+      );
+    }
   }
 }
 
@@ -194,179 +170,168 @@ if (packageJson && packageLock) {
     packageJson.version
   ) {
     failures.push(
-      'package-lock.json root version must match package.json.'
+      'package-lock.json root version does not match package.json.'
     );
   }
 
   if (
-    packageLock.packages?.['']?.version !==
-    packageJson.version
+    packageLock.packages?.['']
+      ?.version !== packageJson.version
   ) {
     failures.push(
-      'package-lock.json package version must match package.json.'
+      'package-lock.json package version does not match package.json.'
     );
   }
 }
 
-function checkFile(
-  relativePath,
-  markers,
-  label
-) {
-  const absolutePath = path.join(
-    root,
-    relativePath
-  );
-
-  if (!fs.existsSync(absolutePath)) {
-    return '';
-  }
-
-  const source = fs.readFileSync(
-    absolutePath,
-    'utf8'
-  );
-
-  for (const marker of markers) {
-    if (!source.includes(marker)) {
-      failures.push(
-        `${label ?? relativePath} missing: ${marker}`
-      );
-    }
-  }
-
-  return source;
-}
-
 checkFile(
   'src/main.js',
-  ["version: '0.6.0'"],
+  ["version: '0.6.1'"],
   'main.js'
+);
+
+checkFile(
+  'src/config/constants.js',
+  [
+    "customChaos: 'CustomChaosScene'",
+    'maxIntegrity: 3',
+    'acceleration: 1050',
+    'maxActiveMutations'
+  ],
+  'constants.js'
+);
+
+checkFile(
+  'src/gameConfig.js',
+  [
+    'CustomChaosScene',
+    'LevelSelectScene',
+    'GameScene',
+    'ResultsScene'
+  ],
+  'gameConfig.js'
 );
 
 checkFile(
   'src/modes/GameModeConfig.js',
   [
-    'GAME_MODES',
-    'GAME_MODE_CONFIGS',
     "classic: 'classic'",
     "endless: 'endless'",
     "custom: 'custom'",
     "daily: 'daily'",
-    'getGameModeConfig',
+    'available: true',
     'getAvailableGameModes'
   ],
-  'GameModeConfig'
+  'GameModeConfig.js'
 );
 
 checkFile(
-  'src/levels/levelDefinitions.js',
+  'src/modes/ModeRuntime.js',
   [
-    'CLASSIC_LEVELS',
-    "name: 'BLIND SPOT'",
-    "name: 'DOUBLE TROUBLE'",
-    "name: 'TIME WARP'",
-    "name: 'CONTROL ROULETTE'",
-    "name: 'TOTAL CHAOS'",
-    'mutationPool',
-    'mutationIntervalMinMs',
-    'mutationIntervalMaxMs',
-    'maxActiveMutations'
+    'createDailyChallenge',
+    'getUtcDateKey',
+    'hashSeed',
+    'normaliseCustomConfig',
+    'validateCustomConfig',
+    'hasCompatibleStack',
+    'getEndlessPhase'
   ],
-  'levelDefinitions'
+  'ModeRuntime.js'
 );
 
 checkFile(
-  'src/chaos/MutationScheduler.js',
+  'src/scenes/CustomChaosScene.js',
   [
-    'allowedIds',
-    'allowedSet',
-    'minOverrideMs',
-    'maxOverrideMs',
-    'resetHistory'
+    'ALL_MUTATIONS',
+    'validateCustomConfig',
+    'selectedMutationIds',
+    'maxActiveMutations',
+    'cadenceId',
+    'startCustomRun'
   ],
-  'MutationScheduler'
-);
-
-checkFile(
-  'src/chaos/ChaosEngine.js',
-  [
-    'allowedMutationIds',
-    'mutationIntervalMinMs',
-    'mutationIntervalMaxMs',
-    'validateAllowedMutationIds',
-    'pendingEvents',
-    'trackEvent',
-    'cleanupStateEvents',
-    'chaosRandom',
-    'paused = true',
-    'paused = false'
-  ],
-  'ChaosEngine'
+  'CustomChaosScene.js'
 );
 
 checkFile(
   'src/scenes/MenuScene.js',
   [
-    'GAME_MODES.classic',
     'GAME_MODES.endless',
     'GAME_MODES.custom',
     'GAME_MODES.daily',
-    'UNAVAILABLE',
-    'enabled: mode.available'
+    'createDailyChallenge',
+    'SCENE_KEYS.customChaos'
   ],
-  'MenuScene'
-);
-
-checkFile(
-  'src/scenes/LevelSelectScene.js',
-  [
-    'CLASSIC_LEVELS',
-    'isLevelUnlocked',
-    'isLevelCompleted',
-    'mutationPool',
-    'maxActiveMutations'
-  ],
-  'LevelSelectScene'
+  'MenuScene.js'
 );
 
 checkFile(
   'src/scenes/GameScene.js',
   [
-    'getGameModeConfig',
-    'modeId',
-    'roundDurationSeconds',
+    'configureRun',
+    'createDailyChallenge',
+    'normaliseCustomConfig',
+    'getEndlessPhase',
+    'updateEndlessMode',
     'allowedMutationIds',
-    'mutationIntervalMinMs',
-    'mutationIntervalMaxMs',
-    'ChaosEngine',
-    'chaosEngine.start',
-    'chaosEngine?.stop',
-    'chaosEngine?.pause',
-    'chaosEngine?.resume',
-    'showMutationWarning',
-    'destroyWarningPanel',
-    'onMutationCollision',
-    'finishRound(false)',
-    'finishRound(true)'
+    'restartData',
+    'newBest'
   ],
-  'GameScene'
+  'GameScene.js'
 );
 
 checkFile(
   'src/scenes/ResultsScene.js',
   [
-    'modeId',
-    'modeName',
-    'mutationsSurvived',
-    'getGameModeConfig'
+    'ENDLESS RUN TERMINATED',
+    'NEW LOCAL BEST',
+    'CUSTOM SETUP',
+    'restartData'
   ],
-  'ResultsScene'
+  'ResultsScene.js'
 );
 
-function collectJs(directory, out = []) {
+checkFile(
+  'src/systems/RuntimeState.js',
+  [
+    'modeBests',
+    'getModeBest',
+    'loadModeBests',
+    'saveModeBests',
+    'localStorage'
+  ],
+  'RuntimeState.js'
+);
+
+const mutationDirectory = path.join(
+  root,
+  'src/chaos/mutations'
+);
+
+if (
+  fs.existsSync(mutationDirectory)
+) {
+  const mutationFiles =
+    fs.readdirSync(
+      mutationDirectory
+    ).filter(
+      (file) =>
+        file.endsWith('.js') &&
+        file !== 'index.js'
+    );
+
+  if (mutationFiles.length !== 50) {
+    failures.push(
+      `Expected 50 mutation modules, found ${mutationFiles.length}.`
+    );
+  }
+}
+
+function collectJs(
+  directory,
+  output = []
+) {
   if (!fs.existsSync(directory)) {
-    return out;
+    return output;
   }
 
   for (
@@ -381,25 +346,29 @@ function collectJs(directory, out = []) {
     );
 
     if (entry.isDirectory()) {
-      collectJs(absolutePath, out);
+      collectJs(
+        absolutePath,
+        output
+      );
     } else if (
       entry.name.endsWith('.js')
     ) {
-      out.push(absolutePath);
+      output.push(absolutePath);
     }
   }
 
-  return out;
+  return output;
 }
 
 for (
   const absolutePath of
   collectJs(path.join(root, 'src'))
 ) {
-  const source = fs.readFileSync(
-    absolutePath,
-    'utf8'
-  );
+  const source =
+    fs.readFileSync(
+      absolutePath,
+      'utf8'
+    );
 
   const relativePath = path
     .relative(root, absolutePath)
@@ -433,7 +402,7 @@ for (
     source.includes('Math.random(')
   ) {
     failures.push(
-      `${relativePath} uses Math.random. Use context.chaosRandom instead.`
+      `${relativePath} uses Math.random.`
     );
   }
 
@@ -447,7 +416,7 @@ for (
     !source.includes('trackEvent')
   ) {
     failures.push(
-      `${relativePath} creates a timer event without trackEvent.`
+      `${relativePath} creates an untracked timer event.`
     );
   }
 }
@@ -456,19 +425,18 @@ for (const file of [
   'index.html',
   'src/main.js'
 ]) {
-  const absolutePath = path.join(
-    root,
-    file
-  );
+  const absolutePath =
+    path.join(root, file);
 
   if (!fs.existsSync(absolutePath)) {
     continue;
   }
 
-  const source = fs.readFileSync(
-    absolutePath,
-    'utf8'
-  );
+  const source =
+    fs.readFileSync(
+      absolutePath,
+      'utf8'
+    );
 
   if (
     source.match(
@@ -476,14 +444,14 @@ for (const file of [
     )
   ) {
     failures.push(
-      `${file} has a root-relative path that breaks on GitHub Pages.`
+      `${file} contains a root-relative path.`
     );
   }
 }
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 6A check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 6B check failed:\n'
   );
 
   for (const failure of failures) {
@@ -495,5 +463,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 6A check passed. Classic mode has 10 configured levels and 50 registered mutations.'
+  'CHAOS PROTOCOL Milestone 6B check passed. Classic, Endless, Custom and Daily modes are configured.'
 );

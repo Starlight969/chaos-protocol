@@ -14,7 +14,8 @@ export const GAME_MODE_CONFIGS = Object.freeze({
     id: GAME_MODES.classic,
     name: 'CLASSIC',
     available: true,
-    description: 'Ten structured levels with progressive mutation rules.',
+    description:
+      'Ten structured levels with progressive mutation rules.',
     durationType: 'level',
     winCondition: 'survive-timer',
     seedType: 'level',
@@ -26,40 +27,43 @@ export const GAME_MODE_CONFIGS = Object.freeze({
   [GAME_MODES.endless]: Object.freeze({
     id: GAME_MODES.endless,
     name: 'ENDLESS CHAOS',
-    available: false,
-    description: 'Survive an escalating protocol with no fixed endpoint.',
+    available: true,
+    description:
+      'No timer limit. Difficulty rises every 30 seconds.',
     durationType: 'endless',
     winCondition: 'high-score',
     seedType: 'run',
-    mutationIntervalMinMs: 5000,
-    mutationIntervalMaxMs: 12000,
+    mutationIntervalMinMs: 8500,
+    mutationIntervalMaxMs: 13500,
     maxActiveMutations: 3
   }),
 
   [GAME_MODES.custom]: Object.freeze({
     id: GAME_MODES.custom,
     name: 'CUSTOM CHAOS',
-    available: false,
-    description: 'Choose mutation pools, cadence and stacking limits.',
+    available: true,
+    description:
+      'Choose mutation pools, cadence, duration and stacking.',
     durationType: 'custom',
     winCondition: 'survive-timer',
     seedType: 'custom',
-    mutationIntervalMinMs: 5000,
-    mutationIntervalMaxMs: 18000,
+    mutationIntervalMinMs: 8000,
+    mutationIntervalMaxMs: 13000,
     maxActiveMutations: 3
   }),
 
   [GAME_MODES.daily]: Object.freeze({
     id: GAME_MODES.daily,
     name: 'DAILY DISASTER',
-    available: false,
-    description: 'A shared 90-second challenge seeded by the UTC date.',
+    available: true,
+    description:
+      'A shared 90-second challenge seeded by the UTC date.',
     durationType: 'fixed',
     durationSeconds: 90,
     winCondition: 'survive-timer',
     seedType: 'utc-date',
     mutationIntervalMinMs: 5000,
-    mutationIntervalMaxMs: 11000,
+    mutationIntervalMaxMs: 9000,
     maxActiveMutations: 3
   }),
 
@@ -67,7 +71,8 @@ export const GAME_MODE_CONFIGS = Object.freeze({
     id: GAME_MODES.survival,
     name: 'SURVIVAL',
     available: false,
-    description: 'Increasing hazard waves and limited integrity.',
+    description:
+      'Increasing hazard waves and limited integrity.',
     durationType: 'endless',
     winCondition: 'waves',
     seedType: 'run',
@@ -80,7 +85,8 @@ export const GAME_MODE_CONFIGS = Object.freeze({
     id: GAME_MODES.roulette,
     name: 'MUTATION ROULETTE',
     available: false,
-    description: 'Rapid mutations with very short recovery windows.',
+    description:
+      'Rapid mutations with short recovery windows.',
     durationType: 'fixed',
     durationSeconds: 90,
     winCondition: 'survive-timer',
@@ -94,7 +100,8 @@ export const GAME_MODE_CONFIGS = Object.freeze({
     id: GAME_MODES.boss,
     name: 'BOSS MODE',
     available: false,
-    description: 'Hand-built high-difficulty mutation combinations.',
+    description:
+      'Hand-built high-difficulty mutation combinations.',
     durationType: 'fixed',
     durationSeconds: 120,
     winCondition: 'survive-timer',
@@ -108,7 +115,8 @@ export const GAME_MODE_CONFIGS = Object.freeze({
     id: GAME_MODES.friendDuel,
     name: 'FRIEND DUEL',
     available: false,
-    description: 'Play the same URL-encoded challenge as a friend.',
+    description:
+      'Play the same URL-encoded challenge as a friend.',
     durationType: 'challenge',
     winCondition: 'score-comparison',
     seedType: 'challenge',
@@ -118,7 +126,9 @@ export const GAME_MODE_CONFIGS = Object.freeze({
   })
 });
 
-export function getGameModeConfig(modeId = GAME_MODES.classic) {
+export function getGameModeConfig(
+  modeId = GAME_MODES.classic
+) {
   return (
     GAME_MODE_CONFIGS[modeId] ??
     GAME_MODE_CONFIGS[GAME_MODES.classic]
@@ -130,7 +140,7 @@ export function isGameModeAvailable(modeId) {
 }
 
 export function getAvailableGameModes() {
-  return Object.values(GAME_MODE_CONFIGS).filter(
-    (mode) => mode.available
-  );
+  return Object.values(
+    GAME_MODE_CONFIGS
+  ).filter((mode) => mode.available);
 }

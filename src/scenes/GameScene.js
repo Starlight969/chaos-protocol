@@ -13,11 +13,18 @@ import { ArenaManager } from '../gameplay/ArenaManager.js';
 import { InputManager } from '../gameplay/InputManager.js';
 import { ObstacleManager } from '../gameplay/ObstacleManager.js';
 import { Player } from '../gameplay/Player.js';
-import { getClassicLevel } from '../levels/levelDefinitions.js';
+import {
+  getClassicLevel
+} from '../levels/levelDefinitions.js';
 import {
   GAME_MODES,
   getGameModeConfig
 } from '../modes/GameModeConfig.js';
+import {
+  createDailyChallenge,
+  getEndlessPhase,
+  normaliseCustomConfig
+} from '../modes/ModeRuntime.js';
 import {
   createGridBackground,
   formatLevelId,
@@ -30,12 +37,16 @@ export class GameScene extends Phaser.Scene {
 
     this.mode = null;
     this.level = null;
-    this.roundDurationSeconds = 0;
+    this.runConfig = null;
+    this.restartData = null;
+
+    this.roundDurationSeconds = null;
     this.roundState = 'idle';
     this.elapsedMs = 0;
     this.score = 0;
     this.collisions = 0;
     this.mutationsSurvived = 0;
+    this.endlessPhase = 1;
 
     this.arenaManager = null;
     this.inputManager = null;
@@ -47,6 +58,7 @@ export class GameScene extends Phaser.Scene {
     this.scoreText = null;
     this.integrityText = null;
     this.statusText = null;
+    this.phaseText = null;
     this.mutationHud = null;
     this.warningPanel = null;
     this.warningEvent = null;
@@ -63,23 +75,199 @@ export class GameScene extends Phaser.Scene {
 
     this.mode = requestedMode.available
       ? requestedMode
-      : getGameModeConfig(GAME_MODES.classic);
+      : getGameModeConfig(
+          GAME_MODES.classic
+        );
 
-    this.level = getClassicLevel(
-      data.levelId ?? 1
-    );
-
-    this.roundDurationSeconds =
-      this.mode.durationType === 'level'
-        ? this.level.durationSeconds
-        : this.mode.durationSeconds ??
-          this.level.durationSeconds;
+    this.configureRun(data);
 
     this.roundState = 'countdown';
     this.elapsedMs = 0;
     this.score = 0;
     this.collisions = 0;
     this.mutationsSurvived = 0;
+    this.endlessPhase = 1;
+  }
+
+  configureRun(data) {
+    if (
+      this.mode.id === GAME_MODES.classic
+    ) {
+      this.level = getClassicLevel(
+        data.levelId ?? 1
+      );
+
+      this.runConfig = {
+        seed:
+          this.level.id * 7919 + 505,
+        difficulty:
+          this.level.difficulty,
+        allowedMutationIds:
+          this.level.mutationPool,
+        mutationIntervalMinMs:
+          this.level
+            .mutationIntervalMinMs,
+        mutationIntervalMaxMs:
+          this.level
+            .mutationIntervalMaxMs,
+        maxActiveMutations:
+          this.level
+            .maxActiveMutations
+      };
+
+      this.roundDurationSeconds =
+        this.level.durationSeconds;
+
+      this.restartData = {
+        modeId: GAME_MODES.classic,
+        levelId: this.level.id
+      };
+
+      return;
+    }
+
+    if (
+      this.mode.id === GAME_MODES.endless
+    ) {
+      const phase = getEndlessPhase(0);
+
+      this.level = this.createModeLevel({
+        id: 0,
+        name: 'ESCALATION PROTOCOL',
+        objective:
+          'Survive as long as possible.',
+        difficulty: phase.difficulty,
+        accent: '#8b5cf6'
+      });
+
+      this.runConfig = {
+        seed:
+          Number(data.seed) ||
+          Date.now(),
+        difficulty: phase.difficulty,
+        allowedMutationIds: null,
+        mutationIntervalMinMs:
+          phase.mutationIntervalMinMs,
+        mutationIntervalMaxMs:
+          phase.mutationIntervalMaxMs,
+        maxActiveMutations:
+          phase.maxActiveMutations
+      };
+
+      this.roundDurationSeconds = null;
+
+      this.restartData = {
+        modeId: GAME_MODES.endless
+      };
+
+      return;
+    }
+
+    if (
+      this.mode.id === GAME_MODES.custom
+    ) {
+      const custom =
+        normaliseCustomConfig(
+          data.customConfig
+        );
+
+      this.level = this.createModeLevel({
+        id: 0,
+        name: 'USER DEFINED',
+        objective:
+          `Survive ${custom.durationSeconds} seconds.`,
+        difficulty: Math.min(
+          10,
+          3 +
+            custom.maxActiveMutations * 2
+        ),
+        accent: '#8b5cf6'
+      });
+
+      this.runConfig = {
+        seed: custom.seed,
+        difficulty:
+          this.level.difficulty,
+        allowedMutationIds:
+          custom.selectedMutationIds,
+        mutationIntervalMinMs:
+          custom.mutationIntervalMinMs,
+        mutationIntervalMaxMs:
+          custom.mutationIntervalMaxMs,
+        maxActiveMutations:
+          custom.maxActiveMutations,
+        customConfig: custom
+      };
+
+      this.roundDurationSeconds =
+        custom.durationSeconds;
+
+      this.restartData = {
+        modeId: GAME_MODES.custom,
+        customConfig: custom
+      };
+
+      return;
+    }
+
+    const daily =
+      data.dailyChallenge ??
+      createDailyChallenge();
+
+    this.level = this.createModeLevel({
+      id: 0,
+      name: `UTC ${daily.dateKey}`,
+      objective:
+        'Survive the shared 90-second disaster.',
+      difficulty: daily.difficulty,
+      accent: '#ff416c'
+    });
+
+    this.runConfig = {
+      seed: daily.seed,
+      difficulty: daily.difficulty,
+      allowedMutationIds: null,
+      mutationIntervalMinMs:
+        daily.mutationIntervalMinMs,
+      mutationIntervalMaxMs:
+        daily.mutationIntervalMaxMs,
+      maxActiveMutations:
+        daily.maxActiveMutations,
+      dailyChallenge: daily
+    };
+
+    this.roundDurationSeconds =
+      daily.durationSeconds;
+
+    this.restartData = {
+      modeId: GAME_MODES.daily,
+      dailyChallenge: daily
+    };
+  }
+
+  createModeLevel({
+    id,
+    name,
+    objective,
+    difficulty,
+    accent
+  }) {
+    return {
+      id,
+      name,
+      objective,
+      difficulty,
+      accent,
+      durationSeconds:
+        this.roundDurationSeconds ?? 0,
+      mutationPool: null,
+      mutationIntervalMinMs:
+        this.mode.mutationIntervalMinMs,
+      mutationIntervalMaxMs:
+        this.mode.mutationIntervalMaxMs,
+      maxActiveMutations:
+        this.mode.maxActiveMutations
+    };
   }
 
   create() {
@@ -130,40 +318,33 @@ export class GameScene extends Phaser.Scene {
   }
 
   createChaosEngine() {
-    const seed =
-      this.mode.id === GAME_MODES.classic
-        ? this.level.id * 7919 + 505
-        : Date.now();
-
-    const maxActive = Math.min(
-      CHAOS_CONFIG.maxActiveMutations,
-      this.level.maxActiveMutations ??
-        this.mode.maxActiveMutations
-    );
-
     this.chaosEngine = new ChaosEngine(
       this,
       {
-        seed,
-        difficulty: this.level.difficulty,
-        maxActive,
+        seed: this.runConfig.seed,
+        difficulty:
+          this.runConfig.difficulty,
+        maxActive: Math.min(
+          CHAOS_CONFIG.maxActiveMutations,
+          this.runConfig
+            .maxActiveMutations
+        ),
         allowedMutationIds:
-          this.level.mutationPool,
+          this.runConfig
+            .allowedMutationIds,
         mutationIntervalMinMs:
-          this.level
-            .mutationIntervalMinMs ??
-          this.mode
+          this.runConfig
             .mutationIntervalMinMs,
         mutationIntervalMaxMs:
-          this.level
-            .mutationIntervalMaxMs ??
-          this.mode
+          this.runConfig
             .mutationIntervalMaxMs,
         context: {
           scene: this,
           player: this.player,
-          inputManager: this.inputManager,
-          arenaManager: this.arenaManager,
+          inputManager:
+            this.inputManager,
+          arenaManager:
+            this.arenaManager,
           obstacleManager:
             this.obstacleManager,
           onMutationCollision: () =>
@@ -172,9 +353,13 @@ export class GameScene extends Phaser.Scene {
             )
         },
         onWarning: (mutation) =>
-          this.showMutationWarning(mutation),
+          this.showMutationWarning(
+            mutation
+          ),
         onActivate: (mutation) =>
-          this.onMutationActivated(mutation),
+          this.onMutationActivated(
+            mutation
+          ),
         onDeactivate: (mutation) =>
           this.onMutationDeactivated(
             mutation
@@ -184,12 +369,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   createHud() {
+    const levelLabel =
+      this.mode.id === GAME_MODES.classic
+        ? ` / LEVEL ${formatLevelId(
+            this.level.id
+          )}`
+        : '';
+
     this.add.text(
       58,
       24,
-      `${this.mode.name} / LEVEL ${formatLevelId(
-        this.level.id
-      )}`,
+      `${this.mode.name}${levelLabel}`,
       {
         fontFamily: 'monospace',
         fontSize: '11px',
@@ -210,13 +400,32 @@ export class GameScene extends Phaser.Scene {
       }
     );
 
+    this.phaseText = this.add
+      .text(480, 24, '', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#8b5cf6',
+        letterSpacing: 2
+      })
+      .setOrigin(0.5, 0);
+
+    if (
+      this.mode.id === GAME_MODES.endless
+    ) {
+      this.phaseText.setText(
+        'PHASE 01 / DIFFICULTY 2'
+      );
+    }
+
     this.timerText = this.add
       .text(
         902,
         24,
-        this.roundDurationSeconds.toFixed(
-          1
-        ),
+        this.roundDurationSeconds === null
+          ? '0.0'
+          : this.roundDurationSeconds.toFixed(
+              1
+            ),
         {
           fontFamily: 'monospace',
           fontSize: '30px',
@@ -421,7 +630,9 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    if (this.roundState !== 'running') {
+    if (
+      this.roundState !== 'running'
+    ) {
       return;
     }
 
@@ -448,15 +659,30 @@ export class GameScene extends Phaser.Scene {
 
     this.obstacleManager.update();
 
-    const remaining = Math.max(
-      0,
-      this.roundDurationSeconds -
-        this.elapsedMs / 1000
-    );
+    if (
+      this.mode.id ===
+      GAME_MODES.endless
+    ) {
+      this.updateEndlessMode();
+      this.timerText.setText(
+        (this.elapsedMs / 1000).toFixed(1)
+      );
+    } else {
+      const remaining = Math.max(
+        0,
+        this.roundDurationSeconds -
+          this.elapsedMs / 1000
+      );
 
-    this.timerText.setText(
-      remaining.toFixed(1)
-    );
+      this.timerText.setText(
+        remaining.toFixed(1)
+      );
+
+      if (remaining <= 0) {
+        this.finishRound(true);
+        return;
+      }
+    }
 
     this.scoreText.setText(
       formatScore(this.score)
@@ -465,14 +691,59 @@ export class GameScene extends Phaser.Scene {
     this.integrityText.setText(
       `INTEGRITY ${this.player.integrity}`
     );
+  }
 
-    if (remaining <= 0) {
-      this.finishRound(true);
+  updateEndlessMode() {
+    const phase =
+      getEndlessPhase(this.elapsedMs);
+
+    if (
+      phase.phase === this.endlessPhase
+    ) {
+      return;
     }
+
+    this.endlessPhase = phase.phase;
+
+    this.chaosEngine.difficulty =
+      phase.difficulty;
+
+    this.chaosEngine.maxActive =
+      phase.maxActiveMutations;
+
+    this.chaosEngine
+      .mutationIntervalMinMs =
+      phase.mutationIntervalMinMs;
+
+    this.chaosEngine
+      .mutationIntervalMaxMs =
+      phase.mutationIntervalMaxMs;
+
+    this.phaseText.setText(
+      `PHASE ${String(
+        phase.phase
+      ).padStart(2, '0')} / DIFFICULTY ${phase.difficulty}`
+    );
+
+    this.statusText
+      .setText(
+        `ESCALATION PHASE ${phase.phase}`
+      )
+      .setColor('#ff416c');
+
+    this.cameras.main.flash(
+      140,
+      139,
+      92,
+      246,
+      false
+    );
   }
 
   showMutationWarning(mutation) {
-    if (this.roundState !== 'running') {
+    if (
+      this.roundState !== 'running'
+    ) {
       return;
     }
 
@@ -564,9 +835,8 @@ export class GameScene extends Phaser.Scene {
     this.warningEvent =
       this.time.delayedCall(
         CHAOS_CONFIG.warningDurationMs,
-        () => {
-          this.destroyWarningPanel();
-        }
+        () =>
+          this.destroyWarningPanel()
       );
 
     this.chaosEngine?.trackEvent?.(
@@ -603,11 +873,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMutationDeactivated(mutation) {
-    if (this.roundState === 'running') {
+    if (
+      this.roundState === 'running'
+    ) {
       this.mutationsSurvived += 1;
 
       this.score +=
-        SCORE_CONFIG.mutationSurvivedBonus;
+        SCORE_CONFIG
+          .mutationSurvivedBonus;
     }
 
     this.updateMutationHud();
@@ -645,11 +918,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   handlePlayerHazardCollision(hazard) {
-    if (this.roundState !== 'running') {
+    if (
+      this.roundState !== 'running'
+    ) {
       return;
     }
 
-    if (!this.player.applyDamage(hazard)) {
+    if (
+      !this.player.applyDamage(hazard)
+    ) {
       return;
     }
 
@@ -685,20 +962,26 @@ export class GameScene extends Phaser.Scene {
     );
 
     this.time.delayedCall(300, () => {
-      if (this.integrityText?.active) {
+      if (
+        this.integrityText?.active
+      ) {
         this.integrityText.setColor(
           '#f5f5f7'
         );
       }
     });
 
-    if (this.player.integrity <= 0) {
+    if (
+      this.player.integrity <= 0
+    ) {
       this.finishRound(false);
     }
   }
 
   pauseRound() {
-    if (this.roundState !== 'running') {
+    if (
+      this.roundState !== 'running'
+    ) {
       return;
     }
 
@@ -711,7 +994,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   resumeRound() {
-    if (this.roundState !== 'paused') {
+    if (
+      this.roundState !== 'paused'
+    ) {
       return;
     }
 
@@ -725,7 +1010,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   finishRound(completed) {
-    if (this.roundState === 'finished') {
+    if (
+      this.roundState === 'finished'
+    ) {
       return;
     }
 
@@ -741,14 +1028,28 @@ export class GameScene extends Phaser.Scene {
             .completionDifficultyBonus
       : 0;
 
+    const runtime =
+      window.CHAOS_PROTOCOL?.runtime;
+
+    const previousBest =
+      runtime?.getModeBest(
+        this.mode.id
+      ) ?? {
+        score: 0,
+        survivalMs: 0
+      };
+
+    const finalScore = Math.round(
+      this.score + bonus
+    );
+
     const result = {
       modeId: this.mode.id,
       modeName: this.mode.name,
       levelId: this.level.id,
+      levelName: this.level.name,
       completed,
-      score: Math.round(
-        this.score + bonus
-      ),
+      score: finalScore,
       survivalMs: this.elapsedMs,
       targetDurationSeconds:
         this.roundDurationSeconds,
@@ -757,12 +1058,19 @@ export class GameScene extends Phaser.Scene {
       mutationsSurvived:
         this.mutationsSurvived,
       integrity:
-        this.player?.integrity ?? 0
+        this.player?.integrity ?? 0,
+      endlessPhase:
+        this.endlessPhase,
+      restartData:
+        this.restartData,
+      newBest:
+        finalScore >
+          previousBest.score ||
+        this.elapsedMs >
+          previousBest.survivalMs
     };
 
-    window.CHAOS_PROTOCOL?.runtime?.recordRun(
-      result
-    );
+    runtime?.recordRun(result);
 
     this.time.delayedCall(220, () => {
       this.scene.start(
@@ -773,21 +1081,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   shutdownScene() {
-    // Phaser owns teardown of Scene Game Objects, Arcade Physics bodies,
-    // colliders, input listeners, and Time events during SHUTDOWN.
-    // Manually destroying them here can call into systems that Phaser
-    // has already cleared (notably Arcade Physics World.clear()).
-    // finishRound() stops the Chaos Engine while the scene is still active;
-    // for other shutdown paths, Phaser clears the scene-owned resources.
+    this.countdownEvent?.remove(false);
     this.countdownEvent = null;
-    this.warningEvent = null;
-    this.warningPanel = null;
+
+    this.destroyWarningPanel();
+
+    this.collider?.destroy?.();
     this.collider = null;
 
+    this.chaosEngine?.destroy();
     this.chaosEngine = null;
+
+    this.inputManager?.destroy();
     this.inputManager = null;
+
+    this.obstacleManager?.destroy();
     this.obstacleManager = null;
+
+    this.player?.destroy();
     this.player = null;
+
     this.arenaManager = null;
     this.pauseKeys = null;
   }

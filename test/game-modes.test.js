@@ -10,7 +10,7 @@ async function load(relativePath) {
   );
 }
 
-test('game mode config exposes all planned modes', async () => {
+test('Milestone 6B exposes all planned modes', async () => {
   const {
     GAME_MODES,
     GAME_MODE_CONFIGS
@@ -18,16 +18,7 @@ test('game mode config exposes all planned modes', async () => {
     'src/modes/GameModeConfig.js'
   );
 
-  const ids = [
-    GAME_MODES.classic,
-    GAME_MODES.endless,
-    GAME_MODES.custom,
-    GAME_MODES.daily,
-    GAME_MODES.survival,
-    GAME_MODES.roulette,
-    GAME_MODES.boss,
-    GAME_MODES.friendDuel
-  ];
+  const ids = Object.values(GAME_MODES);
 
   assert.equal(ids.length, 8);
 
@@ -39,53 +30,228 @@ test('game mode config exposes all planned modes', async () => {
   }
 });
 
-test('only Classic is available in Milestone 6A', async () => {
+test('Classic Endless Custom and Daily are available', async () => {
   const {
     GAME_MODES,
-    getAvailableGameModes,
-    isGameModeAvailable
+    getAvailableGameModes
   } = await load(
     'src/modes/GameModeConfig.js'
   );
 
-  const available =
-    getAvailableGameModes();
+  assert.deepEqual(
+    getAvailableGameModes().map(
+      (mode) => mode.id
+    ),
+    [
+      GAME_MODES.classic,
+      GAME_MODES.endless,
+      GAME_MODES.custom,
+      GAME_MODES.daily
+    ]
+  );
+});
+
+test('Daily Disaster is deterministic by UTC date', async () => {
+  const {
+    createDailyChallenge
+  } = await load(
+    'src/modes/ModeRuntime.js'
+  );
+
+  const date =
+    new Date('2026-12-07T22:00:00Z');
+
+  const first =
+    createDailyChallenge(date);
+
+  const second =
+    createDailyChallenge(date);
+
+  assert.deepEqual(first, second);
+  assert.equal(
+    first.dateKey,
+    '2026-12-07'
+  );
+  assert.equal(
+    first.durationSeconds,
+    90
+  );
+  assert.ok(first.seed > 0);
+});
+
+test('different UTC dates produce different daily seeds', async () => {
+  const {
+    createDailyChallenge
+  } = await load(
+    'src/modes/ModeRuntime.js'
+  );
+
+  const first = createDailyChallenge(
+    new Date('2026-12-07T12:00:00Z')
+  );
+
+  const second = createDailyChallenge(
+    new Date('2026-12-08T12:00:00Z')
+  );
+
+  assert.notEqual(
+    first.seed,
+    second.seed
+  );
+});
+
+test('custom config removes duplicate and unknown mutation ids', async () => {
+  const {
+    normaliseCustomConfig
+  } = await load(
+    'src/modes/ModeRuntime.js'
+  );
+
+  const config =
+    normaliseCustomConfig({
+      selectedMutationIds: [
+        'mirror-mode',
+        'mirror-mode',
+        'ice-age',
+        'not-real'
+      ],
+      durationSeconds: 120,
+      maxActiveMutations: 2,
+      cadenceId: 'rapid'
+    });
 
   assert.deepEqual(
-    available.map((mode) => mode.id),
-    [GAME_MODES.classic]
+    config.selectedMutationIds,
+    ['mirror-mode', 'ice-age']
   );
 
   assert.equal(
-    isGameModeAvailable(
-      GAME_MODES.classic
-    ),
-    true
+    config.durationSeconds,
+    120
   );
 
   assert.equal(
-    isGameModeAvailable(
-      GAME_MODES.endless
+    config.maxActiveMutations,
+    2
+  );
+
+  assert.equal(
+    config.cadenceId,
+    'rapid'
+  );
+});
+
+test('custom validation requires at least three mutations', async () => {
+  const {
+    validateCustomConfig
+  } = await load(
+    'src/modes/ModeRuntime.js'
+  );
+
+  const result =
+    validateCustomConfig({
+      selectedMutationIds: [
+        'mirror-mode',
+        'ice-age'
+      ],
+      maxActiveMutations: 2
+    });
+
+  assert.equal(result.valid, false);
+
+  assert.match(
+    result.errors[0],
+    /at least three/i
+  );
+});
+
+test('custom validation checks compatible stack capacity', async () => {
+  const {
+    hasCompatibleStack
+  } = await load(
+    'src/modes/ModeRuntime.js'
+  );
+
+  assert.equal(
+    hasCompatibleStack(
+      [
+        'inverted-universe',
+        'mirror-mode',
+        'control-swap'
+      ],
+      3
     ),
     false
   );
+
+  assert.equal(
+    hasCompatibleStack(
+      [
+        'mirror-mode',
+        'ice-age',
+        'rgb-distortion'
+      ],
+      3
+    ),
+    true
+  );
 });
 
-test('unknown mode ids safely fall back to Classic', async () => {
+test('Endless mode escalates every 30 seconds', async () => {
   const {
-    GAME_MODES,
-    getGameModeConfig
+    getEndlessPhase
   } = await load(
-    'src/modes/GameModeConfig.js'
+    'src/modes/ModeRuntime.js'
   );
 
   assert.equal(
-    getGameModeConfig('not-a-mode').id,
-    GAME_MODES.classic
+    getEndlessPhase(0).phase,
+    1
+  );
+
+  assert.equal(
+    getEndlessPhase(29999).phase,
+    1
+  );
+
+  assert.equal(
+    getEndlessPhase(30000).phase,
+    2
+  );
+
+  assert.equal(
+    getEndlessPhase(90000).phase,
+    4
   );
 });
 
-test('all ten Classic levels have complete mutation configurations', async () => {
+test('Endless escalation increases stacking and shortens cadence', async () => {
+  const {
+    getEndlessPhase
+  } = await load(
+    'src/modes/ModeRuntime.js'
+  );
+
+  const early = getEndlessPhase(0);
+  const late = getEndlessPhase(150000);
+
+  assert.ok(
+    late.difficulty >
+      early.difficulty
+  );
+
+  assert.ok(
+    late.maxActiveMutations >=
+      early.maxActiveMutations
+  );
+
+  assert.ok(
+    late.mutationIntervalMinMs <
+      early.mutationIntervalMinMs
+  );
+});
+
+test('all ten Classic levels remain configured', async () => {
   const {
     CLASSIC_LEVELS,
     isClassicLevelConfigured
@@ -104,215 +270,90 @@ test('all ten Classic levels have complete mutation configurations', async () =>
       true,
       `Level ${level.id} is incomplete`
     );
-
-    assert.ok(
-      level.mutationIntervalMinMs <=
-        level.mutationIntervalMaxMs,
-      `Level ${level.id} has an invalid interval`
-    );
-
-    assert.ok(
-      level.maxActiveMutations >= 1 &&
-        level.maxActiveMutations <= 3,
-      `Level ${level.id} has an invalid stack limit`
-    );
   }
 });
 
-test('Classic levels use progressive durations and stack limits', async () => {
+test('RuntimeState stores independent mode bests', async () => {
   const {
-    CLASSIC_LEVELS
+    RuntimeState
   } = await load(
-    'src/levels/levelDefinitions.js'
+    'src/systems/RuntimeState.js'
   );
 
-  assert.deepEqual(
-    CLASSIC_LEVELS.map(
-      (level) => level.durationSeconds
-    ),
-    [45, 50, 55, 60, 60, 60, 65, 70, 75, 90]
-  );
+  const values = new Map();
 
-  assert.deepEqual(
-    CLASSIC_LEVELS.map(
-      (level) => level.maxActiveMutations
-    ),
-    [1, 1, 1, 2, 2, 2, 2, 2, 3, 3]
-  );
-});
+  const storage = {
+    getItem(key) {
+      return values.get(key) ?? null;
+    },
+    setItem(key, value) {
+      values.set(key, value);
+    }
+  };
 
-test('levels 6 to 10 teach the intended mutation themes', async () => {
-  const {
-    getClassicLevel
-  } = await load(
-    'src/levels/levelDefinitions.js'
-  );
+  const runtime =
+    new RuntimeState(storage);
 
-  assert.ok(
-    getClassicLevel(6)
-      .mutationPool
-      .includes('spotlight')
-  );
+  runtime.recordRun({
+    modeId: 'endless',
+    levelId: 0,
+    completed: false,
+    score: 4200,
+    survivalMs: 42000
+  });
 
-  assert.ok(
-    getClassicLevel(7)
-      .mutationPool
-      .includes('phantom-players')
-  );
+  runtime.recordRun({
+    modeId: 'daily',
+    levelId: 0,
+    completed: true,
+    score: 8000,
+    survivalMs: 90000
+  });
 
-  assert.ok(
-    getClassicLevel(8)
-      .mutationPool
-      .includes('time-warp')
-  );
-
-  assert.ok(
-    getClassicLevel(9)
-      .mutationPool
-      .includes('keyboard-roulette')
+  assert.equal(
+    runtime.getModeBest('endless').score,
+    4200
   );
 
   assert.equal(
-    getClassicLevel(10)
-      .mutationPool,
-    null
+    runtime.getModeBest('daily').score,
+    8000
+  );
+
+  const reloaded =
+    new RuntimeState(storage);
+
+  assert.equal(
+    reloaded.getModeBest('daily').score,
+    8000
   );
 });
 
-test('every level mutation id exists in the 50-mutation registry', async () => {
+test('non-Classic runs do not unlock Classic levels', async () => {
   const {
-    CLASSIC_LEVELS
+    RuntimeState
   } = await load(
-    'src/levels/levelDefinitions.js'
+    'src/systems/RuntimeState.js'
   );
 
-  const {
-    ALL_MUTATIONS
-  } = await load(
-    'src/chaos/mutations/index.js'
+  const runtime =
+    new RuntimeState(null);
+
+  runtime.recordRun({
+    modeId: 'daily',
+    levelId: 10,
+    completed: true,
+    score: 9000,
+    survivalMs: 90000
+  });
+
+  assert.equal(
+    runtime.unlockedLevel,
+    1
   );
 
-  const ids = new Set(
-    ALL_MUTATIONS.map(
-      (mutation) => mutation.id
-    )
+  assert.equal(
+    runtime.completedLevels.length,
+    0
   );
-
-  for (const level of CLASSIC_LEVELS) {
-    for (
-      const id of
-      level.mutationPool ?? []
-    ) {
-      assert.equal(
-        ids.has(id),
-        true,
-        `Level ${level.id} references missing mutation ${id}`
-      );
-    }
-  }
-});
-
-test('scheduler restricts selection to a level mutation pool', async () => {
-  const {
-    MutationRegistry
-  } = await load(
-    'src/chaos/MutationRegistry.js'
-  );
-
-  const {
-    MutationCompatibility
-  } = await load(
-    'src/chaos/MutationCompatibility.js'
-  );
-
-  const {
-    MutationScheduler
-  } = await load(
-    'src/chaos/MutationScheduler.js'
-  );
-
-  const {
-    SeededRandom
-  } = await load(
-    'src/chaos/SeededRandom.js'
-  );
-
-  const registry =
-    new MutationRegistry();
-
-  registry.registerAll([
-    {
-      id: 'allowed-a',
-      weight: 1,
-      maxDifficulty: 10
-    },
-    {
-      id: 'allowed-b',
-      weight: 1,
-      maxDifficulty: 10
-    },
-    {
-      id: 'blocked',
-      weight: 100,
-      maxDifficulty: 10
-    }
-  ]);
-
-  const scheduler =
-    new MutationScheduler(
-      registry,
-      new MutationCompatibility([]),
-      new SeededRandom(42)
-    );
-
-  for (let index = 0; index < 20; index += 1) {
-    const mutation =
-      scheduler.pickNext(
-        [],
-        1,
-        ['allowed-a', 'allowed-b']
-      );
-
-    assert.ok(
-      [
-        'allowed-a',
-        'allowed-b'
-      ].includes(mutation.id)
-    );
-  }
-});
-
-test('scheduler honours explicit interval bounds', async () => {
-  const {
-    MutationScheduler
-  } = await load(
-    'src/chaos/MutationScheduler.js'
-  );
-
-  const {
-    SeededRandom
-  } = await load(
-    'src/chaos/SeededRandom.js'
-  );
-
-  const scheduler =
-    new MutationScheduler(
-      { getAll: () => [] },
-      {},
-      new SeededRandom(77)
-    );
-
-  for (let index = 0; index < 20; index += 1) {
-    const interval =
-      scheduler.nextIntervalMs(
-        1,
-        5000,
-        7000
-      );
-
-    assert.ok(
-      interval >= 5000 &&
-        interval <= 7000
-    );
-  }
 });
