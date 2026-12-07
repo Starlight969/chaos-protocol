@@ -10,38 +10,53 @@ export const glitchVision = {
 
   activate(context, state) {
     const scene = context.scene;
+    const random = context.chaosRandom;
+
     state.overlays = [];
 
     state.timerEvent = scene.time.addEvent({
       delay: 180,
       repeat: -1,
       callback: () => {
+        const colours = [0x8b5cf6, 0x22d3ee, 0xff416c];
+
         const overlay = scene.add
           .rectangle(
-            Math.floor(58 + Math.random() * 845),
-            Math.floor(96 + Math.random() * 559),
-            Math.floor(30 + Math.random() * 151),
-            Math.floor(4 + Math.random() * 15),
-            [0x8b5cf6, 0x22d3ee, 0xff416c][Math.floor(Math.random() * 3)],
-            0.18 + Math.random() * 0.22
+            Math.floor(random.between(58, 903)),
+            Math.floor(random.between(96, 655)),
+            Math.floor(random.between(30, 181)),
+            Math.floor(random.between(4, 19)),
+            colours[random.intBetween(0, colours.length - 1)],
+            random.between(0.18, 0.4)
           )
           .setDepth(50);
 
         state.overlays.push(overlay);
 
-        scene.time.delayedCall(140, () => {
+        const cleanupEvent = scene.time.delayedCall(140, () => {
           overlay.destroy();
-          const idx = state.overlays.indexOf(overlay);
-          if (idx !== -1) state.overlays.splice(idx, 1);
+          const index = state.overlays.indexOf(overlay);
+
+          if (index !== -1) {
+            state.overlays.splice(index, 1);
+          }
         });
+
+        context.chaosEngine?.trackEvent?.(cleanupEvent, state);
       }
     });
+
+    context.chaosEngine?.trackEvent?.(state.timerEvent, state);
   },
 
-  deactivate(context, state) {
+  deactivate(_context, state) {
     state.timerEvent?.remove(false);
     state.timerEvent = null;
-    for (const overlay of state.overlays ?? []) overlay.destroy();
+
+    for (const overlay of state.overlays ?? []) {
+      overlay.destroy();
+    }
+
     state.overlays = [];
   }
 };
