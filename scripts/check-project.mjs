@@ -15,6 +15,7 @@ const requiredFiles = [
   'src/gameConfig.js',
   'src/config/constants.js',
   'src/styles/main.css',
+  'src/content/howToPlayContent.js',
   'src/levels/levelDefinitions.js',
   'src/modes/GameModeConfig.js',
   'src/modes/ModeRuntime.js',
@@ -38,6 +39,8 @@ const requiredFiles = [
   'src/scenes/LevelSelectScene.js',
   'src/scenes/CustomChaosScene.js',
   'src/scenes/AchievementsScene.js',
+  'src/scenes/StatsScene.js',
+  'src/scenes/HowToPlayScene.js',
   'src/scenes/GameScene.js',
   'src/scenes/PauseScene.js',
   'src/scenes/ResultsScene.js',
@@ -48,7 +51,8 @@ const requiredFiles = [
   'test/game-modes.test.js',
   'test/scoring-system.test.js',
   'test/achievement-system.test.js',
-  'test/progression-system.test.js'
+  'test/progression-system.test.js',
+  'test/stats-and-guide.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -129,10 +133,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.2'
+    packageJson.version !== '0.7.3'
   ) {
     failures.push(
-      'package.json version must be 0.7.2.'
+      'package.json version must be 0.7.3.'
     );
   }
 
@@ -201,21 +205,25 @@ if (
 checkFile(
   'src/main.js',
   [
-    "version: '0.7.2'"
+    "version: '0.7.3'"
   ]
 );
 
 checkFile(
   'src/config/constants.js',
   [
-    "achievements: 'AchievementsScene'"
+    "achievements: 'AchievementsScene'",
+    "stats: 'StatsScene'",
+    "howToPlay: 'HowToPlayScene'"
   ]
 );
 
 checkFile(
   'src/gameConfig.js',
   [
-    'AchievementsScene'
+    'AchievementsScene',
+    'StatsScene',
+    'HowToPlayScene'
   ]
 );
 
@@ -256,10 +264,25 @@ checkFile(
     'updateLevelRecord',
     'updateTotals',
     'getLevelRecord',
+    'getLevelRecords',
+    'getModeBests',
     'getCareerTotals',
     'getProgressionSummary',
     'lastAchievementResult',
     'resetProgress'
+  ]
+);
+
+checkFile(
+  'src/content/howToPlayContent.js',
+  [
+    'MUTATION_CATEGORY_GUIDE',
+    'CONTROL_GUIDE',
+    'GAME_LOOP_STEPS',
+    'getMutationCountByCategory',
+    'getScoringGuide',
+    'getPlayerGuide',
+    'SCORE_WEIGHTS'
   ]
 );
 
@@ -321,6 +344,31 @@ checkFile(
 );
 
 checkFile(
+  'src/scenes/StatsScene.js',
+  [
+    'SCENE_KEYS.stats',
+    'getCareerTotals',
+    'getLevelRecords',
+    'getAchievementSummary',
+    'CLASSIC LEVEL RECORDS',
+    'MODE BESTS',
+    'createLevelTable'
+  ]
+);
+
+checkFile(
+  'src/scenes/HowToPlayScene.js',
+  [
+    'SCENE_KEYS.howToPlay',
+    'howToPlayContent.js',
+    'createControlsPanel',
+    'createLoopPanel',
+    'createMutationPanel',
+    'createScoringPanel'
+  ]
+);
+
+checkFile(
   'src/scenes/LevelSelectScene.js',
   [
     'getLevelRecord',
@@ -334,6 +382,8 @@ checkFile(
   'src/scenes/MenuScene.js',
   [
     'SCENE_KEYS.achievements',
+    'SCENE_KEYS.stats',
+    'SCENE_KEYS.howToPlay',
     'getAchievementSummary',
     'getProgressionSummary',
     'CAMPAIGN'
@@ -510,7 +560,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 7C.1 check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 7C.2 check failed:\n'
   );
 
   for (
@@ -526,5 +576,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 7C.1 check passed. Progression persists, level records are stored and obstacle avoidance is tracked.'
+  'CHAOS PROTOCOL Milestone 7C.2 check passed. Stats and How to Play scenes are registered and driven by runtime data. Milestone 7 is complete.'
 );

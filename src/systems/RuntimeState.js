@@ -274,6 +274,21 @@ export class RuntimeState {
     );
   }
 
+  getModeBests() {
+    const output = {};
+
+    for (
+      const modeId of
+      Object.values(GAME_MODES)
+    ) {
+      output[modeId] = {
+        ...this.getModeBest(modeId)
+      };
+    }
+
+    return output;
+  }
+
   getLevelRecord(levelId) {
     const key = String(
       toCount(levelId)
@@ -283,6 +298,22 @@ export class RuntimeState {
       this.levelRecords[key] ??
       createEmptyLevelRecord()
     );
+  }
+
+  getLevelRecords() {
+    const output = {};
+
+    for (
+      let levelId = 1;
+      levelId <= MAX_CLASSIC_LEVEL;
+      levelId += 1
+    ) {
+      output[levelId] = {
+        ...this.getLevelRecord(levelId)
+      };
+    }
+
+    return output;
   }
 
   hasLevelRecord(levelId) {

@@ -45,6 +45,8 @@ export const SCENE_KEYS = Object.freeze({
   levelSelect: 'LevelSelectScene',
   customChaos: 'CustomChaosScene',
   achievements: 'AchievementsScene',
+  stats: 'StatsScene',
+  howToPlay: 'HowToPlayScene',
   game: 'GameScene',
   pause: 'PauseScene',
   results: 'ResultsScene'

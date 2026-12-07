@@ -307,11 +307,11 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, {
-      x: 270,
+      x: 205,
       y: 620,
-      width: 380,
+      width: 250,
       height: 46,
-      label: 'QUICK START / CLASSIC 01',
+      label: 'QUICK START / 01',
       accent: COLOURS.cyan,
       onClick: () =>
         this.scene.start(
@@ -324,10 +324,36 @@ export class MenuScene extends Phaser.Scene {
     });
 
     createButton(this, {
-      x: 690,
+      x: 480,
       y: 620,
-      width: 380,
+      width: 250,
       height: 46,
+      label: 'HOW TO PLAY',
+      accent: COLOURS.purple,
+      onClick: () =>
+        this.scene.start(
+          SCENE_KEYS.howToPlay
+        )
+    });
+
+    createButton(this, {
+      x: 755,
+      y: 620,
+      width: 250,
+      height: 46,
+      label: 'STATISTICS',
+      accent: COLOURS.success,
+      onClick: () =>
+        this.scene.start(
+          SCENE_KEYS.stats
+        )
+    });
+
+    createButton(this, {
+      x: 480,
+      y: 676,
+      width: 800,
+      height: 40,
       label: 'ACHIEVEMENTS / COLLECTION',
       accent: COLOURS.warning,
       onClick: () =>
