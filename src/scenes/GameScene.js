@@ -341,7 +341,7 @@ export class GameScene extends Phaser.Scene {
     if (this.roundState === 'finished') return;
     this.roundState = 'finished';
     this.inputManager?.setEnabled(false);
-    this.chaosEngine?.stop();
+    this.chaosEngine.stop();
 
     const bonus = completed
       ? SCORE_CONFIG.completionBaseBonus + this.level.difficulty * SCORE_CONFIG.completionDifficultyBonus
