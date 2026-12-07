@@ -15,10 +15,14 @@ const INCOMPATIBLE_PAIRS = [
   ['movement-momentum', 'ice-age'],
   ['movement-momentum', 'zero-gravity'],
   ['spotlight', 'glitch-vision'],
+  ['spotlight', 'temporary-blackout'],
+  ['spotlight', 'pixelation'],
   ['black-hole', 'magnetic-attraction'],
   ['black-hole', 'magnetic-repulsion'],
   ['black-hole', 'pinball-physics'],
   ['magnetic-attraction', 'magnetic-repulsion'],
+  ['magnetic-attraction', 'magnetic-walls'],
+  ['magnetic-repulsion', 'magnetic-walls'],
   ['pinball-physics', 'ice-age'],
   ['pinball-physics', 'zero-gravity'],
   ['pinball-physics', 'super-bounce'],
@@ -26,7 +30,14 @@ const INCOMPATIBLE_PAIRS = [
   ['super-bounce', 'moon-gravity'],
   ['variable-speed', 'random-sensitivity'],
   ['variable-speed', 'moon-gravity'],
-  ['variable-speed', 'movement-momentum']
+  ['variable-speed', 'movement-momentum'],
+  ['shrinking-world', 'shifting-boundaries'],
+  ['shrinking-world', 'moving-walls'],
+  ['rotating-arena', 'camera-zoom'],
+  ['screen-inversion', 'dimension-shift'],
+  ['crumbling-floor', 'shrinking-world'],
+  ['safe-zone', 'portal-storm'],
+  ['obstacle-rain', 'crumbling-floor']
 ];
 
 export class MutationCompatibility {
