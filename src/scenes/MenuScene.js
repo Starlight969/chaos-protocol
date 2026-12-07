@@ -1,5 +1,9 @@
 import Phaser from 'phaser';
 import { COLOURS, SCENE_KEYS } from '../config/constants.js';
+import {
+  createButton,
+  createGridBackground
+} from '../ui/uiFactory.js';
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
@@ -9,24 +13,14 @@ export class MenuScene extends Phaser.Scene {
   create() {
     this.cameras.main.setBackgroundColor(COLOURS.background);
 
-    this.createBackground();
+    createGridBackground(this);
+
+    this.createFloatingParticles();
     this.createTitle();
-    this.createStartButton();
+    this.createButtons();
   }
 
-  createBackground() {
-    const grid = this.add.graphics();
-
-    grid.lineStyle(1, COLOURS.grid, 0.4);
-
-    for (let x = 0; x <= this.scale.width; x += 40) {
-      grid.lineBetween(x, 0, x, this.scale.height);
-    }
-
-    for (let y = 0; y <= this.scale.height; y += 40) {
-      grid.lineBetween(0, y, this.scale.width, y);
-    }
-
+  createFloatingParticles() {
     for (let index = 0; index < 20; index += 1) {
       const circle = this.add.circle(
         Phaser.Math.Between(40, this.scale.width - 40),
@@ -50,9 +44,9 @@ export class MenuScene extends Phaser.Scene {
 
   createTitle() {
     this.add
-      .text(this.scale.width / 2, 210, 'CHAOS PROTOCOL', {
+      .text(this.scale.width / 2, 150, 'CHAOS PROTOCOL', {
         fontFamily: 'monospace',
-        fontSize: '56px',
+        fontSize: '54px',
         fontStyle: 'bold',
         color: '#f5f5f7',
         letterSpacing: 3
@@ -62,11 +56,11 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        272,
+        206,
         'YOU CONTROL THE GAME. THE GAME CONTROLS EVERYTHING ELSE.',
         {
           fontFamily: 'monospace',
-          fontSize: '14px',
+          fontSize: '13px',
           color: '#22d3ee',
           letterSpacing: 2
         }
@@ -76,61 +70,73 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        306,
+        238,
         'Master the controls. Survive the mutations. Expect nothing.',
         {
           fontFamily: 'Arial',
-          fontSize: '17px',
+          fontSize: '16px',
           color: '#85869a'
         }
       )
       .setOrigin(0.5);
   }
 
-  createStartButton() {
-    const x = this.scale.width / 2;
-    const y = 404;
+  createButtons() {
+    const runtime = window.CHAOS_PROTOCOL?.runtime;
+    const unlockedLevel = runtime?.unlockedLevel ?? 1;
 
-    const button = this.add
-      .rectangle(x, y, 320, 58, COLOURS.backgroundSecondary, 1)
-      .setStrokeStyle(1, COLOURS.purple, 0.8)
-      .setInteractive({ useHandCursor: true });
+    createButton(this, {
+      x: this.scale.width / 2,
+      y: 330,
+      width: 400,
+      label: 'CLASSIC MODE',
+      description: `Ten levels. Unlocked through Level ${String(
+        unlockedLevel
+      ).padStart(2, '0')}.`,
+      accent: COLOURS.cyan,
+      onClick: () => {
+        this.scene.start(SCENE_KEYS.levelSelect);
+      }
+    });
 
-    const label = this.add
-      .text(x, y, 'INITIATE PROTOCOL', {
-        fontFamily: 'monospace',
-        fontSize: '18px',
-        fontStyle: 'bold',
-        color: '#f5f5f7',
-        letterSpacing: 1
-      })
+    createButton(this, {
+      x: this.scale.width / 2,
+      y: 400,
+      width: 400,
+      label: 'QUICK ROUND',
+      description: 'Jump straight into Level 01.',
+      accent: COLOURS.purple,
+      onClick: () => {
+        this.scene.start(SCENE_KEYS.game, {
+          levelId: 1
+        });
+      }
+    });
+
+    this.add
+      .text(
+        this.scale.width / 2,
+        500,
+        'Session progress only. Saved progress arrives in Milestone 7.',
+        {
+          fontFamily: 'Arial',
+          fontSize: '12px',
+          color: '#85869a'
+        }
+      )
       .setOrigin(0.5);
 
-    const note = this.add
-      .text(x, y + 60, 'Gameplay arrives in Milestone 3.', {
-        fontFamily: 'Arial',
-        fontSize: '13px',
-        color: '#85869a'
-      })
+    this.add
+      .text(
+        this.scale.width / 2,
+        528,
+        'Player movement and mutations arrive in Milestones 3 and 4.',
+        {
+          fontFamily: 'Arial',
+          fontSize: '12px',
+          color: '#85869a'
+        }
+      )
       .setOrigin(0.5);
-
-    button.on('pointerover', () => {
-      button.setFillStyle(0x151722, 1);
-      button.setStrokeStyle(2, COLOURS.cyan, 1);
-      label.setColor('#22d3ee');
-    });
-
-    button.on('pointerout', () => {
-      button.setFillStyle(COLOURS.backgroundSecondary, 1);
-      button.setStrokeStyle(1, COLOURS.purple, 0.8);
-      label.setColor('#f5f5f7');
-    });
-
-    button.on('pointerdown', () => {
-      note.setText('Foundation confirmed. Phaser is running.');
-      note.setColor('#22d3ee');
-
-      this.cameras.main.flash(160, 139, 92, 246, false);
-    });
   }
 }
