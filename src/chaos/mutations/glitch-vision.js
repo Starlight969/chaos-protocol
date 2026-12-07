@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 export const glitchVision = {
   id: 'glitch-vision',
   name: 'GLITCH VISION',
@@ -19,10 +18,10 @@ export const glitchVision = {
       callback: () => {
         const overlay = scene.add
           .rectangle(
-            Phaser.Math.Between(58, 902),
-            Phaser.Math.Between(96, 654),
-            Phaser.Math.Between(30, 180),
-            Phaser.Math.Between(4, 18),
+            Math.floor(58 + Math.random() * 845),
+            Math.floor(96 + Math.random() * 559),
+            Math.floor(30 + Math.random() * 151),
+            Math.floor(4 + Math.random() * 15),
             [0x8b5cf6, 0x22d3ee, 0xff416c][Math.floor(Math.random() * 3)],
             0.18 + Math.random() * 0.22
           )
