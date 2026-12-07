@@ -51,6 +51,8 @@ export const movingWalls = {
         }
       }
     });
+
+    context.chaosEngine?.trackEvent?.(state.bounceEvent, state);
   },
 
   deactivate(context, state) {
