@@ -4,8 +4,11 @@ const INCOMPATIBLE_PAIRS = [
   ['inverted-universe', 'control-swap'],
   ['mirror-mode', 'control-swap'],
   ['keyboard-roulette', 'control-swap'],
+  ['keyboard-roulette', 'inverted-universe'],
+  ['keyboard-roulette', 'mirror-mode'],
   ['diagonal-only', 'control-swap'],
   ['diagonal-only', 'sticky-controls'],
+  ['diagonal-only', 'keyboard-roulette'],
   ['delayed-input', 'echo-input'],
   ['sticky-controls', 'echo-input'],
   ['moon-gravity', 'reverse-gravity'],
@@ -31,13 +34,24 @@ const INCOMPATIBLE_PAIRS = [
   ['variable-speed', 'random-sensitivity'],
   ['variable-speed', 'moon-gravity'],
   ['variable-speed', 'movement-momentum'],
+  ['variable-speed', 'time-warp'],
   ['shrinking-world', 'shifting-boundaries'],
   ['shrinking-world', 'moving-walls'],
   ['rotating-arena', 'camera-zoom'],
   ['screen-inversion', 'dimension-shift'],
   ['crumbling-floor', 'shrinking-world'],
   ['safe-zone', 'portal-storm'],
-  ['obstacle-rain', 'crumbling-floor']
+  ['obstacle-rain', 'crumbling-floor'],
+  ['moving-obstacles', 'moving-walls'],
+  ['time-warp', 'variable-speed'],
+  ['time-warp', 'sudden-speed-burst'],
+  ['fake-countdown', 'false-victory'],
+  ['fake-countdown', 'deja-vu'],
+  ['false-victory', 'fake-countdown'],
+  ['delayed-obstacles', 'moving-obstacles'],
+  ['double-vision', 'dimension-shift'],
+  ['double-vision', 'screen-inversion'],
+  ['rule-debt', 'false-victory']
 ];
 
 export class MutationCompatibility {
