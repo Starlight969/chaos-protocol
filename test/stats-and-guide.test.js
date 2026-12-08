@@ -376,7 +376,7 @@ test('how to play scene is driven by the content module', () => {
 
 test('menu links to how to play and stats', () => {
   const source = read(
-    'src/scenes/MenuScene.js'
+    'src/scenes/HomeScene.js'
   );
 
   assert.ok(
