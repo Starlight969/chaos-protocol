@@ -15,6 +15,15 @@ import {
   createGridBackground,
   formatScore
 } from '../ui/uiFactory.js';
+import {
+  AMBIENCE_TRACKS,
+  attachAudioUnlock,
+  playAmbience
+} from '../systems/audioBridge.js';
+import {
+  applySceneAtmosphere,
+  particlesAllowed
+} from '../ui/effects.js';
 
 function getFriendDuelEntry(challengeSummary) {
   if (challengeSummary.status === 'loaded') {
@@ -70,13 +79,22 @@ export class MenuScene extends Phaser.Scene {
       COLOURS.background
     );
 
+    attachAudioUnlock(this);
+    playAmbience(AMBIENCE_TRACKS.menu);
+
     createGridBackground(this);
     this.createFloatingParticles();
     this.createTitle();
     this.createModeGrid();
+
+    applySceneAtmosphere(this);
   }
 
   createFloatingParticles() {
+    if (!particlesAllowed()) {
+      return;
+    }
+
     for (
       let index = 0;
       index < 20;
