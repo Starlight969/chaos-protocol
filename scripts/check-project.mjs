@@ -649,27 +649,38 @@ checkFile(
 );
 
 checkFile(
-  'src/scenes/MenuScene.js',
+  'src/scenes/HomeScene.js',
   [
-    'SCENE_KEYS.achievements',
-    'SCENE_KEYS.stats',
-    'SCENE_KEYS.howToPlay',
-    'SCENE_KEYS.friendDuelBriefing',
-    'SCENE_KEYS.share',
+    'SCENE_KEYS.menu',
+    'SCENE_KEYS.play',
     'SCENE_KEYS.settings',
-    "label: 'SETTINGS',",
-    'SHARE CHALLENGE',
-    'getFriendDuelEntry',
-    'challengeSummary.status',
-    'FRIEND DUEL / READY',
-    'FRIEND DUEL / INVALID LINK',
-    'getAchievementSummary',
-    'getProgressionSummary',
-    'CAMPAIGN',
+    'SCENE_KEYS.stats',
+    'SCENE_KEYS.achievements',
+    'SCENE_KEYS.howToPlay',
+    'SCENE_KEYS.share',
+    'CONTINUE CAMPAIGN',
+    'NEW RUN',
+    'VIBECODED BY SHUBHAM',
     'attachAudioUnlock(this)',
     'AMBIENCE_TRACKS.menu',
     'applySceneAtmosphere',
     'particlesAllowed()'
+  ]
+);
+
+checkFile(
+  'src/scenes/MenuScene.js',
+  [
+    'SCENE_KEYS.play',
+    'SCENE_KEYS.levelSelect',
+    'SCENE_KEYS.customChaos',
+    'SCENE_KEYS.friendDuelBriefing',
+    'getFriendDuelEntry',
+    'challengeSummary.status',
+    'FRIEND DUEL / READY',
+    'FRIEND DUEL / INVALID LINK',
+    'QUICK START / LEVEL',
+    'createModeGrid'
   ]
 );
 

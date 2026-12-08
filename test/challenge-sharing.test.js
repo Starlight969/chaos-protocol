@@ -272,11 +272,11 @@ test('share scene wires copy, play and attempt comparison', () => {
   }
 });
 
-test('menu exposes the share scene', () => {
-  const source = read('src/scenes/MenuScene.js');
+test('home screen exposes the share scene', () => {
+  const source = read('src/scenes/HomeScene.js');
 
   assert.ok(source.includes('SCENE_KEYS.share'));
-  assert.ok(source.includes('SHARE CHALLENGE'));
+  assert.ok(source.includes('CHALLENGE & SHARE'));
 });
 
 test('game scene publishes the last run and records duel attempts', () => {
