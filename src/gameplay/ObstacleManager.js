@@ -327,13 +327,11 @@ export class ObstacleManager {
   }
 
   destroy() {
-    // Arcade Physics Group.clear(..., true) destroys each child itself.
-    // Do not destroy hazards individually first, or Phaser can attempt
-    // to clean up already-destroyed Game Objects during scene shutdown.
-    if (this.group) {
-      this.group.clear(true, true);
-    }
-
+    // The Arcade Physics world and Scene display list own these hazards.
+    // During Scene shutdown Phaser is already tearing those systems down,
+    // so clearing the Group here can destroy children while their display
+    // objects are being removed, causing a second cleanup pass.
+    // Release manager references and let Phaser complete scene teardown.
     this.hazards = [];
     this.group = null;
     this.avoidedSinceLastRead = 0;
