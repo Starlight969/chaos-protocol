@@ -590,19 +590,19 @@ export class ScoreManager {
 
     const weightedSurvival =
       survivalRaw *
-      this.safeWeights.survival;
+      this.weights.survival;
 
     const weightedAccuracy =
       accuracyRaw *
-      this.safeWeights.accuracy;
+      this.weights.accuracy;
 
     const weightedObstacles =
       obstacleRaw *
-      this.safeWeights.obstacles;
+      this.weights.obstacles;
 
     const weightedAdaptation =
       adaptationRaw *
-      this.safeWeights.adaptation;
+      this.weights.adaptation;
 
     const subtotal =
       weightedSurvival +
@@ -624,13 +624,13 @@ export class ScoreManager {
 
     const overallPerformance =
       survivalPerformance *
-        this.safeWeights.survival +
+        this.weights.survival +
       accuracyPerformance *
-        this.safeWeights.accuracy +
+        this.weights.accuracy +
       obstaclePerformance *
-        this.safeWeights.obstacles +
+        this.weights.obstacles +
       adaptationPerformance *
-        this.safeWeights.adaptation;
+        this.weights.adaptation;
 
     return {
       finalScore,
