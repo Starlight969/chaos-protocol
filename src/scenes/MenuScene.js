@@ -16,6 +16,50 @@ import {
   formatScore
 } from '../ui/uiFactory.js';
 
+function getFriendDuelEntry(challengeSummary) {
+  if (challengeSummary.status === 'loaded') {
+    return {
+      modeId: GAME_MODES.friendDuel,
+      x: 690,
+      y: 478,
+      accent: COLOURS.cyan,
+      enabled: true,
+      label: 'FRIEND DUEL / READY',
+      description: `${challengeSummary.challengeId} / ${challengeSummary.durationSeconds}s / ${challengeSummary.mutationCount} mutations`,
+      onClick(scene) {
+        scene.scene.start(
+          SCENE_KEYS.friendDuelBriefing
+        );
+      }
+    };
+  }
+
+  if (challengeSummary.status === 'invalid') {
+    return {
+      modeId: GAME_MODES.friendDuel,
+      x: 690,
+      y: 478,
+      accent: COLOURS.danger,
+      enabled: true,
+      label: 'FRIEND DUEL / INVALID LINK',
+      description:
+        'Open briefing to see why the shared link failed.',
+      onClick(scene) {
+        scene.scene.start(
+          SCENE_KEYS.friendDuelBriefing
+        );
+      }
+    };
+  }
+
+  return {
+    modeId: GAME_MODES.friendDuel,
+    x: 690,
+    y: 478,
+    accent: COLOURS.cyan
+  };
+}
+
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super(SCENE_KEYS.menu);
@@ -119,6 +163,15 @@ export class MenuScene extends Phaser.Scene {
     const runtime =
       window.CHAOS_PROTOCOL?.runtime;
 
+    const challengeManager =
+      window.CHAOS_PROTOCOL
+        ?.challengeManager;
+
+    const challengeSummary =
+      challengeManager?.getSummary?.() ?? {
+        status: 'none'
+      };
+
     const unlockedLevel =
       runtime?.unlockedLevel ?? 1;
 
@@ -200,12 +253,9 @@ export class MenuScene extends Phaser.Scene {
         y: 478,
         accent: COLOURS.danger
       },
-      {
-        modeId: GAME_MODES.friendDuel,
-        x: 690,
-        y: 478,
-        accent: COLOURS.cyan
-      }
+      getFriendDuelEntry(
+        challengeSummary
+      )
     ];
 
     for (const entry of entries) {
@@ -213,20 +263,26 @@ export class MenuScene extends Phaser.Scene {
         entry.modeId
       );
 
+      const enabled =
+        entry.enabled ?? mode.available;
+
       createButton(this, {
         x: entry.x,
         y: entry.y,
         width: 380,
         height: 62,
-        label: mode.available
-          ? `${mode.name} / READY`
-          : `${mode.name} / UNAVAILABLE`,
+        label:
+          entry.label ??
+          (enabled
+            ? `${mode.name} / READY`
+            : `${mode.name} / UNAVAILABLE`),
         description:
           entry.description ??
           mode.description,
         accent: entry.accent,
-        enabled: mode.available,
-        onClick: entry.onClick
+        enabled,
+        onClick: () =>
+          entry.onClick?.(this)
       });
     }
 

@@ -47,6 +47,7 @@ export const SCENE_KEYS = Object.freeze({
   achievements: 'AchievementsScene',
   stats: 'StatsScene',
   howToPlay: 'HowToPlayScene',
+  friendDuelBriefing: 'FriendDuelBriefingScene',
   game: 'GameScene',
   pause: 'PauseScene',
   results: 'ResultsScene'

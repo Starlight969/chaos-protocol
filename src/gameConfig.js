@@ -11,6 +11,7 @@ import { CustomChaosScene } from './scenes/CustomChaosScene.js';
 import { AchievementsScene } from './scenes/AchievementsScene.js';
 import { StatsScene } from './scenes/StatsScene.js';
 import { HowToPlayScene } from './scenes/HowToPlayScene.js';
+import { FriendDuelBriefingScene } from './scenes/FriendDuelBriefingScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { PauseScene } from './scenes/PauseScene.js';
 import { ResultsScene } from './scenes/ResultsScene.js';
@@ -31,6 +32,7 @@ export const gameConfig = {
     AchievementsScene,
     StatsScene,
     HowToPlayScene,
+    FriendDuelBriefingScene,
     GameScene,
     PauseScene,
     ResultsScene

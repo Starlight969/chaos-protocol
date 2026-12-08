@@ -31,12 +31,32 @@ import {
   formatScore
 } from '../ui/uiFactory.js';
 
-const MODE_SCORE_MULTIPLIERS = Object.freeze({
-  [GAME_MODES.classic]: 1,
-  [GAME_MODES.endless]: 1.15,
-  [GAME_MODES.custom]: 1,
-  [GAME_MODES.daily]: 1.25
-});
+const MODE_SCORE_MULTIPLIERS =
+  Object.freeze({
+    [GAME_MODES.classic]: 1,
+    [GAME_MODES.endless]: 1.15,
+    [GAME_MODES.custom]: 1,
+    [GAME_MODES.daily]: 1.25,
+    [GAME_MODES.friendDuel]: 1
+  });
+
+function resolveFriendChallenge(data) {
+  if (data.friendChallenge) {
+    return data.friendChallenge;
+  }
+
+  return (
+    window.CHAOS_PROTOCOL
+      ?.challengeManager
+      ?.currentChallenge ?? null
+  );
+}
+
+function canLaunchFriendDuel(data) {
+  return Boolean(
+    resolveFriendChallenge(data)
+  );
+}
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -54,6 +74,7 @@ export class GameScene extends Phaser.Scene {
     this.collisions = 0;
     this.mutationsSurvived = 0;
     this.activatedMutationIds = null;
+    this.activatedMutationLog = null;
     this.endlessPhase = 1;
 
     this.arenaManager = null;
@@ -81,11 +102,18 @@ export class GameScene extends Phaser.Scene {
         data.modeId ?? GAME_MODES.classic
       );
 
-    this.mode = requestedMode.available
-      ? requestedMode
-      : getGameModeConfig(
-          GAME_MODES.classic
-        );
+    const friendDuelAllowed =
+      requestedMode.id ===
+        GAME_MODES.friendDuel &&
+      canLaunchFriendDuel(data);
+
+    this.mode =
+      requestedMode.available ||
+      friendDuelAllowed
+        ? requestedMode
+        : getGameModeConfig(
+            GAME_MODES.classic
+          );
 
     this.configureRun(data);
 
@@ -93,19 +121,24 @@ export class GameScene extends Phaser.Scene {
     this.elapsedMs = 0;
     this.collisions = 0;
     this.mutationsSurvived = 0;
-    this.activatedMutationIds = new Set();
+    this.activatedMutationIds =
+      new Set();
+    this.activatedMutationLog = [];
     this.endlessPhase = 1;
 
-    this.scoreManager = new ScoreManager({
-      difficulty:
-        this.runConfig.difficulty,
-      targetDurationSeconds:
-        this.roundDurationSeconds,
-      modeMultiplier:
-        MODE_SCORE_MULTIPLIERS[
-          this.mode.id
-        ] ?? 1
-    });
+    this.scoreManager =
+      new ScoreManager({
+        difficulty:
+          this.runConfig.difficulty,
+        targetDurationSeconds:
+          this.roundDurationSeconds,
+        modeMultiplier:
+          MODE_SCORE_MULTIPLIERS[
+            this.mode.id
+          ] ?? 1,
+        weights:
+          this.runConfig.scoringWeights
+      });
   }
 
   configureRun(data) {
@@ -131,7 +164,8 @@ export class GameScene extends Phaser.Scene {
             .mutationIntervalMaxMs,
         maxActiveMutations:
           this.level
-            .maxActiveMutations
+            .maxActiveMutations,
+        scoringWeights: null
       };
 
       this.roundDurationSeconds =
@@ -150,14 +184,15 @@ export class GameScene extends Phaser.Scene {
     ) {
       const phase = getEndlessPhase(0);
 
-      this.level = this.createModeLevel({
-        id: 0,
-        name: 'ESCALATION PROTOCOL',
-        objective:
-          'Survive as long as possible.',
-        difficulty: phase.difficulty,
-        accent: '#8b5cf6'
-      });
+      this.level =
+        this.createModeLevel({
+          id: 0,
+          name: 'ESCALATION PROTOCOL',
+          objective:
+            'Survive as long as possible.',
+          difficulty: phase.difficulty,
+          accent: '#8b5cf6'
+        });
 
       this.runConfig = {
         seed:
@@ -170,10 +205,12 @@ export class GameScene extends Phaser.Scene {
         mutationIntervalMaxMs:
           phase.mutationIntervalMaxMs,
         maxActiveMutations:
-          phase.maxActiveMutations
+          phase.maxActiveMutations,
+        scoringWeights: null
       };
 
-      this.roundDurationSeconds = null;
+      this.roundDurationSeconds =
+        null;
 
       this.restartData = {
         modeId: GAME_MODES.endless
@@ -190,18 +227,20 @@ export class GameScene extends Phaser.Scene {
           data.customConfig
         );
 
-      this.level = this.createModeLevel({
-        id: 0,
-        name: 'USER DEFINED',
-        objective:
-          `Survive ${custom.durationSeconds} seconds.`,
-        difficulty: Math.min(
-          10,
-          3 +
-            custom.maxActiveMutations * 2
-        ),
-        accent: '#8b5cf6'
-      });
+      this.level =
+        this.createModeLevel({
+          id: 0,
+          name: 'USER DEFINED',
+          objective:
+            `Survive ${custom.durationSeconds} seconds.`,
+          difficulty: Math.min(
+            10,
+            3 +
+              custom.maxActiveMutations *
+                2
+          ),
+          accent: '#8b5cf6'
+        });
 
       this.runConfig = {
         seed: custom.seed,
@@ -215,7 +254,8 @@ export class GameScene extends Phaser.Scene {
           custom.mutationIntervalMaxMs,
         maxActiveMutations:
           custom.maxActiveMutations,
-        customConfig: custom
+        customConfig: custom,
+        scoringWeights: null
       };
 
       this.roundDurationSeconds =
@@ -229,22 +269,102 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
+    if (
+      this.mode.id ===
+      GAME_MODES.friendDuel
+    ) {
+      const challenge =
+        resolveFriendChallenge(data);
+
+      if (!challenge) {
+        this.mode =
+          getGameModeConfig(
+            GAME_MODES.classic
+          );
+
+        this.configureRun({
+          modeId: GAME_MODES.classic,
+          levelId: 1
+        });
+
+        return;
+      }
+
+      const baseLevel =
+        getClassicLevel(
+          challenge.levelId
+        );
+
+      this.level = {
+        ...baseLevel,
+        id: challenge.levelId,
+        name:
+          `DUEL ${challenge.challengeId}`,
+        objective:
+          `Survive ${challenge.durationSeconds} seconds on the shared challenge.`,
+        difficulty:
+          challenge.difficulty,
+        accent: '#22d3ee',
+        durationSeconds:
+          challenge.durationSeconds,
+        mutationPool:
+          challenge.mutationSequence.pool,
+        mutationIntervalMinMs:
+          challenge.mutationIntervalMinMs,
+        mutationIntervalMaxMs:
+          challenge.mutationIntervalMaxMs,
+        maxActiveMutations:
+          challenge.maxActiveMutations
+      };
+
+      this.runConfig = {
+        seed: challenge.seed,
+        difficulty:
+          challenge.difficulty,
+        allowedMutationIds:
+          challenge.mutationSequence.pool,
+        mutationIntervalMinMs:
+          challenge.mutationIntervalMinMs,
+        mutationIntervalMaxMs:
+          challenge.mutationIntervalMaxMs,
+        maxActiveMutations:
+          challenge.maxActiveMutations,
+        scoringWeights:
+          challenge.scoringRules,
+        friendChallenge: challenge
+      };
+
+      this.roundDurationSeconds =
+        challenge.durationSeconds;
+
+      this.restartData = {
+        modeId:
+          GAME_MODES.friendDuel,
+        friendChallenge: challenge
+      };
+
+      return;
+    }
+
     const daily =
       data.dailyChallenge ??
       createDailyChallenge();
 
-    this.level = this.createModeLevel({
-      id: 0,
-      name: `UTC ${daily.dateKey}`,
-      objective:
-        'Survive the shared 90-second disaster.',
-      difficulty: daily.difficulty,
-      accent: '#ff416c'
-    });
+    this.level =
+      this.createModeLevel({
+        id: 0,
+        name: `UTC ${daily.dateKey}`,
+        objective:
+          'Survive the shared 90-second disaster.',
+        difficulty:
+          daily.difficulty,
+        accent: '#ff416c'
+      });
 
     this.runConfig = {
       seed: daily.seed,
-      difficulty: daily.difficulty,
+      difficulty:
+        daily.difficulty,
       allowedMutationIds: null,
       mutationIntervalMinMs:
         daily.mutationIntervalMinMs,
@@ -252,7 +372,8 @@ export class GameScene extends Phaser.Scene {
         daily.mutationIntervalMaxMs,
       maxActiveMutations:
         daily.maxActiveMutations,
-      dailyChallenge: daily
+      dailyChallenge: daily,
+      scoringWeights: null
     };
 
     this.roundDurationSeconds =
@@ -281,9 +402,11 @@ export class GameScene extends Phaser.Scene {
         this.roundDurationSeconds ?? 0,
       mutationPool: null,
       mutationIntervalMinMs:
-        this.mode.mutationIntervalMinMs,
+        this.mode
+          .mutationIntervalMinMs,
       mutationIntervalMaxMs:
-        this.mode.mutationIntervalMaxMs,
+        this.mode
+          .mutationIntervalMaxMs,
       maxActiveMutations:
         this.mode.maxActiveMutations
     };
@@ -337,9 +460,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   createChaosEngine() {
-    this.chaosEngine = new ChaosEngine(
-      this,
-      {
+    this.chaosEngine =
+      new ChaosEngine(this, {
         seed: this.runConfig.seed,
         difficulty:
           this.runConfig.difficulty,
@@ -383,13 +505,15 @@ export class GameScene extends Phaser.Scene {
           this.onMutationDeactivated(
             mutation
           )
-      }
-    );
+      });
   }
 
   createHud() {
     const levelLabel =
-      this.mode.id === GAME_MODES.classic
+      this.mode.id ===
+        GAME_MODES.classic ||
+      this.mode.id ===
+        GAME_MODES.friendDuel
         ? ` / LEVEL ${formatLevelId(
             this.level.id
           )}`
@@ -436,11 +560,25 @@ export class GameScene extends Phaser.Scene {
       );
     }
 
+    if (
+      this.mode.id ===
+      GAME_MODES.friendDuel
+    ) {
+      this.phaseText.setText(
+        this.runConfig.friendChallenge
+          .challengeId
+      );
+      this.phaseText.setColor(
+        '#22d3ee'
+      );
+    }
+
     this.timerText = this.add
       .text(
         902,
         24,
-        this.roundDurationSeconds === null
+        this.roundDurationSeconds ===
+          null
           ? '0.0'
           : this.roundDurationSeconds.toFixed(
               1
@@ -523,8 +661,10 @@ export class GameScene extends Phaser.Scene {
     this.pauseKeys =
       this.input.keyboard.addKeys({
         escape:
-          Phaser.Input.Keyboard.KeyCodes.ESC,
-        p: Phaser.Input.Keyboard.KeyCodes.P
+          Phaser.Input.Keyboard
+            .KeyCodes.ESC,
+        p: Phaser.Input.Keyboard
+          .KeyCodes.P
       });
   }
 
@@ -603,6 +743,7 @@ export class GameScene extends Phaser.Scene {
             countText.setText(
               String(count)
             );
+
             return;
           }
 
@@ -612,6 +753,7 @@ export class GameScene extends Phaser.Scene {
               .setColor(
                 this.level.accent
               );
+
             return;
           }
 
@@ -646,6 +788,7 @@ export class GameScene extends Phaser.Scene {
       )
     ) {
       this.pauseRound();
+
       return;
     }
 
@@ -659,13 +802,15 @@ export class GameScene extends Phaser.Scene {
     this.scoreManager.update(delta);
 
     const vector =
-      this.inputManager.getMovementVector(
-        this.player.x,
-        this.player.y
-      );
+      this.inputManager
+        .getMovementVector(
+          this.player.x,
+          this.player.y
+        );
 
     const acceleration =
-      this.inputManager.getAcceleration();
+      this.inputManager
+        .getAcceleration();
 
     this.player.update(
       delta,
@@ -673,10 +818,11 @@ export class GameScene extends Phaser.Scene {
       acceleration
     );
 
-    this.scoreManager.recordMovementSample(
-      vector,
-      this.player.getVelocity()
-    );
+    this.scoreManager
+      .recordMovementSample(
+        vector,
+        this.player.getVelocity()
+      );
 
     this.obstacleManager.update();
 
@@ -685,9 +831,8 @@ export class GameScene extends Phaser.Scene {
         .consumeAvoidedCount?.() ?? 0;
 
     if (avoided > 0) {
-      this.scoreManager.recordObstacleAvoided(
-        avoided
-      );
+      this.scoreManager
+        .recordObstacleAvoided(avoided);
     }
 
     if (
@@ -697,7 +842,9 @@ export class GameScene extends Phaser.Scene {
       this.updateEndlessMode();
 
       this.timerText.setText(
-        (this.elapsedMs / 1000).toFixed(1)
+        (this.elapsedMs / 1000).toFixed(
+          1
+        )
       );
     } else {
       const remaining = Math.max(
@@ -712,13 +859,15 @@ export class GameScene extends Phaser.Scene {
 
       if (remaining <= 0) {
         this.finishRound(true);
+
         return;
       }
     }
 
     this.scoreText.setText(
       formatScore(
-        this.scoreManager.score
+        this.scoreManager.calculate()
+          .finalScore
       )
     );
 
@@ -904,6 +1053,10 @@ export class GameScene extends Phaser.Scene {
       this.activatedMutationIds.add(
         mutation.id
       );
+
+      this.activatedMutationLog.push(
+        mutation.id
+      );
     }
 
     this.updateMutationHud();
@@ -921,9 +1074,8 @@ export class GameScene extends Phaser.Scene {
     ) {
       this.mutationsSurvived += 1;
 
-      this.scoreManager.recordMutationSurvived(
-        1
-      );
+      this.scoreManager
+        .recordMutationSurvived(1);
     }
 
     this.updateMutationHud();
@@ -946,6 +1098,7 @@ export class GameScene extends Phaser.Scene {
 
     if (!activeIds.length) {
       this.mutationHud?.setText('');
+
       return;
     }
 
@@ -999,15 +1152,17 @@ export class GameScene extends Phaser.Scene {
       false
     );
 
-    this.time.delayedCall(300, () => {
-      if (
-        this.integrityText?.active
-      ) {
-        this.integrityText.setColor(
-          '#f5f5f7'
-        );
+    this.time.delayedCall(
+      300,
+      () => {
+        if (
+          this.integrityText?.active
+        ) {
+          this.integrityText
+            .setColor('#f5f5f7');
+        }
       }
-    });
+    );
 
     if (
       this.player.integrity <= 0
@@ -1027,7 +1182,9 @@ export class GameScene extends Phaser.Scene {
     this.inputManager.setEnabled(false);
     this.chaosEngine?.pause();
 
-    this.scene.launch(SCENE_KEYS.pause);
+    this.scene.launch(
+      SCENE_KEYS.pause
+    );
     this.scene.pause();
   }
 
@@ -1095,10 +1252,16 @@ export class GameScene extends Phaser.Scene {
       activatedMutationIds: [
         ...this.activatedMutationIds
       ],
+      activatedMutationLog: [
+        ...this.activatedMutationLog
+      ],
       integrity:
         this.player?.integrity ?? 0,
       endlessPhase:
         this.endlessPhase,
+      friendChallenge:
+        this.runConfig
+          .friendChallenge ?? null,
       restartData:
         this.restartData,
       newBest:
@@ -1114,12 +1277,15 @@ export class GameScene extends Phaser.Scene {
       runtime?.lastAchievementResult ??
       null;
 
-    this.time.delayedCall(220, () => {
-      this.scene.start(
-        SCENE_KEYS.results,
-        result
-      );
-    });
+    this.time.delayedCall(
+      220,
+      () => {
+        this.scene.start(
+          SCENE_KEYS.results,
+          result
+        );
+      }
+    );
   }
 
   shutdownScene() {
@@ -1147,5 +1313,6 @@ export class GameScene extends Phaser.Scene {
     this.arenaManager = null;
     this.pauseKeys = null;
     this.activatedMutationIds = null;
+    this.activatedMutationLog = null;
   }
 }

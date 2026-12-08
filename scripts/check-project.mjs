@@ -42,6 +42,7 @@ const requiredFiles = [
   'src/scenes/AchievementsScene.js',
   'src/scenes/StatsScene.js',
   'src/scenes/HowToPlayScene.js',
+  'src/scenes/FriendDuelBriefingScene.js',
   'src/scenes/GameScene.js',
   'src/scenes/PauseScene.js',
   'src/scenes/ResultsScene.js',
@@ -54,7 +55,8 @@ const requiredFiles = [
   'test/achievement-system.test.js',
   'test/progression-system.test.js',
   'test/stats-and-guide.test.js',
-  'test/challenge-manager.test.js'
+  'test/challenge-manager.test.js',
+  'test/friend-duel-runtime.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -135,10 +137,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.4'
+    packageJson.version !== '0.7.5'
   ) {
     failures.push(
-      'package.json version must be 0.7.4.'
+      'package.json version must be 0.7.5.'
     );
   }
 
@@ -207,7 +209,7 @@ if (
 checkFile(
   'src/main.js',
   [
-    "version: '0.7.4'",
+    "version: '0.7.5'",
     'ChallengeManager',
     'challengeManager',
     'challengeLoadResult',
@@ -221,7 +223,8 @@ checkFile(
   [
     "achievements: 'AchievementsScene'",
     "stats: 'StatsScene'",
-    "howToPlay: 'HowToPlayScene'"
+    "howToPlay: 'HowToPlayScene'",
+    "friendDuelBriefing: 'FriendDuelBriefingScene'"
   ]
 );
 
@@ -230,7 +233,8 @@ checkFile(
   [
     'AchievementsScene',
     'StatsScene',
-    'HowToPlayScene'
+    'HowToPlayScene',
+    'FriendDuelBriefingScene'
   ]
 );
 
@@ -340,7 +344,18 @@ checkFile(
     'recordObstacleAvoided',
     'scoreBreakdown',
     'MODE_SCORE_MULTIPLIERS',
+    'GAME_MODES.friendDuel',
+    'resolveFriendChallenge',
+    'canLaunchFriendDuel',
+    'friendDuelAllowed',
+    'friendChallenge',
+    'mutationSequence.pool',
+    'challenge.challengeId',
+    'challenge.scoringRules',
+    'weights:',
+    'this.runConfig.scoringWeights',
     'activatedMutationIds',
+    'activatedMutationLog',
     'achievementResult'
   ]
 );
@@ -396,6 +411,20 @@ checkFile(
 );
 
 checkFile(
+  'src/scenes/FriendDuelBriefingScene.js',
+  [
+    'SCENE_KEYS.friendDuelBriefing',
+    'FRIEND DUEL',
+    'CHALLENGE VERIFIED',
+    'INVALID CHALLENGE LINK',
+    'NO DUEL LOADED',
+    'manager.getLaunchData()',
+    'START FRIEND DUEL',
+    'KeyCodes.ESC'
+  ]
+);
+
+checkFile(
   'src/scenes/LevelSelectScene.js',
   [
     'getLevelRecord',
@@ -411,6 +440,11 @@ checkFile(
     'SCENE_KEYS.achievements',
     'SCENE_KEYS.stats',
     'SCENE_KEYS.howToPlay',
+    'SCENE_KEYS.friendDuelBriefing',
+    'getFriendDuelEntry',
+    'challengeSummary.status',
+    'FRIEND DUEL / READY',
+    'FRIEND DUEL / INVALID LINK',
     'getAchievementSummary',
     'getProgressionSummary',
     'CAMPAIGN'
@@ -587,7 +621,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 8A check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 8B check failed:\n'
   );
 
   for (
@@ -603,5 +637,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 8A check passed. Versioned Friend Duel challenges can be encoded, validated and loaded from GitHub Pages URLs.'
+  'CHAOS PROTOCOL Milestone 8B check passed. Friend Duel challenge links load into a briefing scene and launch deterministic gameplay.'
 );
