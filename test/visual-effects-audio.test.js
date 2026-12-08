@@ -165,7 +165,8 @@ test('effect and bridge modules use no forbidden browser timers', () => {
     assert.equal(source.includes('setInterval('), false, `${file} uses setInterval`);
   }
 });
-test('effects imports Phaser explicitly', async () => {
-  const source = read('src/ui/effects.js');
-  assert.ok(source.includes("import Phaser from 'phaser'"));
+test('effects helpers can be imported in a Node test environment', async () => {
+  const effects = await load('src/ui/effects.js');
+  assert.equal(typeof effects.prefersReducedMotion, 'function');
+  assert.equal(typeof effects.triggerGlitch, 'function');
 });
