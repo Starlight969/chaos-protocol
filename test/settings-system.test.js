@@ -220,7 +220,7 @@ test('main registers the settings manager and shares its values object', () => {
   assert.ok(source.includes('SettingsManager'));
   assert.ok(source.includes('settingsManager'));
   assert.ok(source.includes('settings: settingsManager.values'));
-  assert.ok(source.includes("version: '0.8.1'"));
+  assert.ok(source.includes("version: '0.8.2'"));
 });
 
 test('the settings manager uses no forbidden browser timers', () => {

@@ -72,7 +72,9 @@ const requiredFiles = [
   'test/settings-system.test.js',
   'test/mutation-lifecycle.test.js',
   'scripts/check-build-size.mjs',
-  'test/performance-and-build.test.js'
+  'test/performance-and-build.test.js',
+  'docs/RELEASE_CHECKLIST.md',
+  'test/deployment-readiness.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -153,10 +155,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.8.1'
+    packageJson.version !== '0.8.2'
   ) {
     failures.push(
-      'package.json version must be 0.8.1.'
+      'package.json version must be 0.8.2.'
     );
   }
 
@@ -223,7 +225,7 @@ if (
 }
 
 checkFile('src/main.js', [
-  "version: '0.8.1'",
+  "version: '0.8.2'",
   'SettingsManager',
   'settingsManager',
   'settings: settingsManager.values',
@@ -820,9 +822,26 @@ for (
   }
 }
 
+checkFile('docs/RELEASE_CHECKLIST.md', [
+  'GO / NO-GO', 'npm run check', 'npm test', 'npm run build',
+  'npm run size-check', 'Desktop smoke pass', 'No console errors',
+  'Hard-refresh', 'Friend Duel and Sharing Gate', 'Settings Gate',
+  'Deployment Gate', 'Rollback', 'Do not publish the `1.0.0` tag'
+]);
+
+checkFile('test/deployment-readiness.test.js', [
+  'release checklist exists and defines hard go no-go gates',
+  'package scripts expose every release validation command',
+  'vite and the deploy workflow are safe for GitHub Pages subpaths',
+  'grade thresholds stay aligned with ScoreManager',
+  'How to Play derives grades from ScoreManager',
+  'static mode configuration keeps unfinished modes unavailable',
+  'release checklist covers all ten classic levels'
+]);
+
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 10B check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 10C check failed:\n'
   );
 
   for (
@@ -838,5 +857,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 10B check passed. Hot-path allocations are pooled or cached, and the production build has an enforced size budget.'
+  'CHAOS PROTOCOL Milestone 10C check passed. Deployment documentation, release checklist and desktop release-candidate gates are ready.'
 );
