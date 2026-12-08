@@ -1,9 +1,12 @@
-import Phaser from 'phaser';
 import { COLOURS } from '../config/constants.js';
 
 export const SCANLINE_SPACING = 4;
 export const SCANLINE_DEPTH = 900;
 export const GLITCH_DEPTH = 950;
+
+function randomBetween(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
 
 export const GLITCH_INTENSITY = Object.freeze({
   soft: { bars: 3, shake: 0.0015, duration: 180, alpha: 0.3 },
@@ -72,9 +75,9 @@ export function triggerGlitch(scene, intensityKey = 'normal') {
   if (prefersReducedMotion() || !scene?.add) return [];
   const bars = [];
   for (let index = 0; index < intensity.bars; index += 1) {
-    const height = Phaser.Math.Between(2, 9);
-    const y = Phaser.Math.Between(0, scene.scale.height - height);
-    const offset = Phaser.Math.Between(-26, 26);
+    const height = randomBetween(2, 9);
+    const y = randomBetween(0, Math.max(0, scene.scale.height - height));
+    const offset = randomBetween(-26, 26);
     const colour = index % 2 === 0 ? COLOURS.cyan : COLOURS.danger;
     const bar = scene.add
       .rectangle(scene.scale.width / 2 + offset, y, scene.scale.width, height, colour, intensity.alpha)
