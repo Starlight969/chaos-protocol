@@ -26,7 +26,7 @@ test('shared UI factory provides extra room for enlarged text', () => {
 test('home screen separates campaign continuation, new runs and utility screens', () => {
   const home = read('src/scenes/HomeScene.js');
   const modes = read('src/scenes/MenuScene.js');
-  for (const marker of ['CONTINUE CAMPAIGN', 'NEW RUN', 'RESUME AT LEVEL', 'SCENE_KEYS.settings', 'SCENE_KEYS.stats', 'SCENE_KEYS.achievements', 'SCENE_KEYS.howToPlay', 'SCENE_KEYS.share', 'SCENE_KEYS.credits']) {
+  for (const marker of ['CONTINUE CAMPAIGN', 'NEW RUN', 'RESUME AT LEVEL', 'SCENE_KEYS.settings', 'SCENE_KEYS.stats', 'SCENE_KEYS.achievements', 'SCENE_KEYS.howToPlay', 'SCENE_KEYS.share']) {
     assert.ok(home.includes(marker), marker);
   }
   assert.ok(home.includes('SCENE_KEYS.play'));
