@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLOURS } from '../config/constants.js';
+import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
 
 export function createButton(scene, config) {
   const {
@@ -56,6 +57,7 @@ export function createButton(scene, config) {
       background.setFillStyle(COLOURS.panel, 1);
       background.setStrokeStyle(2, COLOURS.cyan, 1);
       labelText.setColor('#22d3ee');
+      playCue(SOUND_IDS.uiMove);
     });
 
     background.on('pointerout', () => {
@@ -64,7 +66,10 @@ export function createButton(scene, config) {
       labelText.setColor('#f5f5f7');
     });
 
-    background.on('pointerdown', onClick);
+    background.on('pointerdown', (...args) => {
+      playCue(SOUND_IDS.uiSelect);
+      onClick(...args);
+    });
   }
 
   return {
