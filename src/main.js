@@ -5,6 +5,7 @@ import { ChallengeHistory } from './systems/ChallengeHistory.js';
 import { ChallengeManager } from './systems/ChallengeManager.js';
 import { RuntimeState } from './systems/RuntimeState.js';
 import { SettingsManager } from './systems/SettingsManager.js';
+import { installTextScaling } from './ui/textScale.js';
 import './styles/main.css';
 
 const runtime = new RuntimeState();
@@ -26,6 +27,8 @@ window.CHAOS_PROTOCOL = {
   lastRun: null,
   version: '0.8.2'
 };
+
+installTextScaling();
 
 const game = new Phaser.Game(gameConfig);
 

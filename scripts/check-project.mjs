@@ -30,6 +30,8 @@ const requiredFiles = [
   'src/systems/ChallengeFactory.js',
   'src/ui/clipboard.js',
   'src/ui/uiFactory.js',
+  'src/ui/textScale.js',
+  'test/readability-and-idle.test.js',
   'src/gameplay/ArenaManager.js',
   'src/gameplay/InputManager.js',
   'src/gameplay/ObstacleManager.js',
@@ -238,7 +240,9 @@ checkFile('src/main.js', [
   'audio,',
   'loadFromLocation',
   'lastRun: null',
-  'game: null'
+  'game: null',
+  'installTextScaling',
+  'textScale.js'
  ]);
 
 checkFile('package.json', [
@@ -558,7 +562,44 @@ checkFile('src/ui/effects.js', [
 checkFile('src/ui/uiFactory.js', [
   'audioBridge.js',
   'SOUND_IDS.uiMove',
-  'SOUND_IDS.uiSelect'
+  'SOUND_IDS.uiSelect',
+  'height = 64',
+  'description ? -12 : 0',
+  'y + 17, description',
+  'scene.add.text(48, 28, eyebrow)',
+  'scene.add.text(48, 54, title)',
+  'scene.add.text(48, 114, subtitle)'
+]);
+
+checkFile('src/ui/textScale.js', [
+  'TEXT_SCALE = 1.3',
+  'scaleTextStyle(style)',
+  'installTextScaling()',
+  'Phaser.GameObjects.GameObjectFactory.prototype',
+  'originalText.call(this, x, y, content, scaleTextStyle(style))'
+]);
+
+checkFile('test/readability-and-idle.test.js', [
+  'shared text scaler installs before Phaser creates its first scene',
+  'shared UI factory provides extra room for enlarged text',
+  'menu bottom controls and stat rows fit enlarged typography',
+  'gameplay idle watchdog warns, resets on movement and ends prolonged inactivity'
+]);
+
+checkFile('src/scenes/GameScene.js', [
+  'updateIdleWatchdog(delta)',
+  'const IDLE_WARNING_MS = 4000',
+  'const IDLE_ABORT_MS = 8000',
+  'const MOVING_SPEED = 25',
+  'PROTOCOL ABORTED / NO MOVEMENT DETECTED',
+  'this.updateIdleWatchdog(delta);'
+]);
+
+checkFile('src/scenes/MenuScene.js', [
+  'width: 290,',
+  "label: 'ACHIEVEMENTS'",
+  "label: 'SHARE CHALLENGE'",
+  'CAMPAIGN'
 ]);
 
 checkFile('src/scenes/BootScene.js', [

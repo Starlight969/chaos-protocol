@@ -335,7 +335,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        534,
+        528,
         `ENDLESS BEST ${(
           (endlessBest?.survivalMs ?? 0) /
           1000
@@ -353,7 +353,7 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        556,
+        552,
         `ACHIEVEMENTS ${achievementSummary.unlockedCount}/${achievementSummary.totalAchievements}   /   MUTATIONS DISCOVERED ${achievementSummary.discoveredMutationCount}/${achievementSummary.totalMutations}`,
         {
           fontFamily: 'monospace',
@@ -366,12 +366,10 @@ export class MenuScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        578,
-        `CAMPAIGN ${progression.completedCount}/${progression.totalLevels}   /   RUNS ${progression.runs}   /   CAREER BEST ${formatScore(
+        576,
+        `CAMPAIGN ${progression.completedCount}/${progression.totalLevels}   /   RUNS ${progression.runs}   /   BEST ${formatScore(
           progression.bestScore
-        )} ${progression.bestGrade ?? ''}   /   TOTAL TIME ${(
-          progression.totalSurvivalMs / 1000
-        ).toFixed(0)}s`,
+        )} ${progression.bestGrade ?? ''}`,
         {
           fontFamily: 'monospace',
           fontSize: '11px',
@@ -381,10 +379,10 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, {
-      x: 205,
-      y: 620,
-      width: 250,
-      height: 46,
+      x: 165,
+      y: 616,
+      width: 290,
+      height: 52,
       label: 'QUICK START / 01',
       accent: COLOURS.cyan,
       onClick: () =>
@@ -399,36 +397,32 @@ export class MenuScene extends Phaser.Scene {
 
     createButton(this, {
       x: 480,
-      y: 620,
-      width: 250,
-      height: 46,
+      y: 616,
+      width: 290,
+      height: 52,
       label: 'HOW TO PLAY',
       accent: COLOURS.purple,
       onClick: () =>
-        this.scene.start(
-          SCENE_KEYS.howToPlay
-        )
+        this.scene.start(SCENE_KEYS.howToPlay)
     });
 
     createButton(this, {
-      x: 755,
-      y: 620,
-      width: 250,
-      height: 46,
+      x: 795,
+      y: 616,
+      width: 290,
+      height: 52,
       label: 'STATISTICS',
       accent: COLOURS.success,
       onClick: () =>
-        this.scene.start(
-          SCENE_KEYS.stats
-        )
+        this.scene.start(SCENE_KEYS.stats)
     });
 
-createButton(this, {
-      x: 205,
+    createButton(this, {
+      x: 165,
       y: 676,
-      width: 250,
-      height: 40,
-      label: 'ACHIEVEMENTS / COLLECTION',
+      width: 290,
+      height: 48,
+      label: 'ACHIEVEMENTS',
       accent: COLOURS.warning,
       onClick: () =>
         this.scene.start(SCENE_KEYS.achievements)
@@ -437,19 +431,19 @@ createButton(this, {
     createButton(this, {
       x: 480,
       y: 676,
-      width: 250,
-      height: 40,
-      label: 'SHARE CHALLENGE LINK',
+      width: 290,
+      height: 48,
+      label: 'SHARE CHALLENGE',
       accent: COLOURS.cyan,
       onClick: () =>
         this.scene.start(SCENE_KEYS.share)
     });
 
     createButton(this, {
-      x: 755,
+      x: 795,
       y: 676,
-      width: 250,
-      height: 40,
+      width: 290,
+      height: 48,
       label: 'SETTINGS',
       accent: COLOURS.success,
       onClick: () =>

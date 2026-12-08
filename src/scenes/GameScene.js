@@ -139,6 +139,9 @@ export class GameScene extends Phaser.Scene {
       new Set();
     this.activatedMutationLog = [];
     this.endlessPhase = 1;
+    this.idleMs = 0;
+    this.idleWarned = false;
+    this.idleAborted = false;
 
     this.scoreManager =
       new ScoreManager({
@@ -857,6 +860,8 @@ export class GameScene extends Phaser.Scene {
       this.tensionTimer = 120;
     }
 
+    this.updateIdleWatchdog(delta);
+
     const avoided =
       this.obstacleManager
         .consumeAvoidedCount?.() ?? 0;
@@ -1245,6 +1250,52 @@ export class GameScene extends Phaser.Scene {
     this.statusText
       .setText('PROTOCOL RESUMED')
       .setColor('#22d3ee');
+  }
+
+  updateIdleWatchdog(delta) {
+    const IDLE_WARNING_MS = 4000;
+    const IDLE_ABORT_MS = 8000;
+    const MOVING_SPEED = 25;
+
+    if (this.idleAborted || !this.inputManager?.enabled || !this.player?.body) {
+      return;
+    }
+
+    const velocity = this.player.getVelocity();
+    const speed = Math.hypot(velocity.x, velocity.y);
+
+    if (speed >= MOVING_SPEED) {
+      if (this.idleWarned) {
+        this.statusText?.setText('');
+        this.statusText?.setColor('#85869a');
+        this.idleWarned = false;
+      }
+
+      this.idleMs = 0;
+      return;
+    }
+
+    this.idleMs += delta;
+
+    if (this.idleMs >= IDLE_ABORT_MS) {
+      this.idleAborted = true;
+      this.statusText?.setText('PROTOCOL ABORTED / NO MOVEMENT DETECTED');
+      this.statusText?.setColor('#ff416c');
+      playCue(SOUND_IDS.gameOver);
+      this.finishRound(false);
+      return;
+    }
+
+    if (this.idleMs >= IDLE_WARNING_MS) {
+      const remaining = Math.ceil((IDLE_ABORT_MS - this.idleMs) / 1000);
+      this.statusText?.setText(`MOVE OR THE PROTOCOL ABORTS IN ${remaining}`);
+      this.statusText?.setColor('#fbbf24');
+
+      if (!this.idleWarned) {
+        this.idleWarned = true;
+        playCue(SOUND_IDS.uiMove);
+      }
+    }
   }
 
   finishRound(completed) {

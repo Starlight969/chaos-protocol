@@ -7,7 +7,7 @@ export function createButton(scene, config) {
     x,
     y,
     width = 320,
-    height = 56,
+    height = 64,
     label,
     description = '',
     accent = COLOURS.purple,
@@ -27,7 +27,7 @@ export function createButton(scene, config) {
     .setStrokeStyle(1, accent, enabled ? 0.8 : 0.22);
 
   const labelText = scene.add
-    .text(x, y + (description ? -9 : 0), label, {
+    .text(x, y + (description ? -12 : 0), label, {
       fontFamily: 'monospace',
       fontSize: '16px',
       fontStyle: 'bold',
@@ -40,7 +40,7 @@ export function createButton(scene, config) {
 
   if (description) {
     descriptionText = scene.add
-      .text(x, y + 14, description, {
+      .text(x, y + 17, description, {
         fontFamily: 'Arial',
         fontSize: '12px',
         color: enabled ? '#85869a' : '#4c4d5c'
@@ -104,14 +104,14 @@ export function createGridBackground(scene, alpha = 0.4) {
 }
 
 export function createHeading(scene, eyebrow, title, subtitle = '') {
-  scene.add.text(48, 34, eyebrow, {
+  scene.add.text(48, 28, eyebrow, {
     fontFamily: 'monospace',
     fontSize: '13px',
     color: '#22d3ee',
     letterSpacing: 3
   });
 
-  scene.add.text(48, 60, title, {
+  scene.add.text(48, 54, title, {
     fontFamily: 'monospace',
     fontSize: '34px',
     fontStyle: 'bold',
@@ -119,7 +119,7 @@ export function createHeading(scene, eyebrow, title, subtitle = '') {
   });
 
   if (subtitle) {
-    scene.add.text(48, 104, subtitle, {
+    scene.add.text(48, 114, subtitle, {
       fontFamily: 'Arial',
       fontSize: '14px',
       color: '#85869a'
