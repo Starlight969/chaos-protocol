@@ -82,8 +82,7 @@ export function triggerGlitch(scene, intensityKey = 'normal') {
     const bar = scene.add
       .rectangle(scene.scale.width / 2 + offset, y, scene.scale.width, height, colour, intensity.alpha)
       .setDepth(GLITCH_DEPTH)
-      .setScrollFactor(0)
-      .setBlendMode(Phaser.BlendModes.ADD);
+      .setScrollFactor(0);
     scene.tweens.add({
       targets: bar,
       alpha: 0,
