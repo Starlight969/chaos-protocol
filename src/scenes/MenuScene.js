@@ -406,9 +406,9 @@ export class MenuScene extends Phaser.Scene {
     });
 
     createButton(this, {
-      x: 480,
+      x: 282,
       y: 676,
-      width: 800,
+      width: 404,
       height: 40,
       label: 'ACHIEVEMENTS / COLLECTION',
       accent: COLOURS.warning,
@@ -416,6 +416,17 @@ export class MenuScene extends Phaser.Scene {
         this.scene.start(
           SCENE_KEYS.achievements
         )
+    });
+
+    createButton(this, {
+      x: 678,
+      y: 676,
+      width: 404,
+      height: 40,
+      label: 'SHARE CHALLENGE LINK',
+      accent: COLOURS.cyan,
+      onClick: () =>
+        this.scene.start(SCENE_KEYS.share)
     });
   }
 }
