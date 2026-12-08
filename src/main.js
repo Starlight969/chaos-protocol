@@ -20,7 +20,7 @@ window.CHAOS_PROTOCOL = {
   challengeLoadResult,
   audio,
   lastRun: null,
-  version: '0.7.7'
+  version: '0.7.8'
 };
 
 const game = new Phaser.Game(gameConfig);
