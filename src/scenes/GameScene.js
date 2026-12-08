@@ -8,6 +8,7 @@ import {
   SCENE_KEYS
 } from '../config/constants.js';
 import { ChaosEngine } from '../chaos/ChaosEngine.js';
+import { compareReplayAgainstLiveLog } from '../dev/verifyChallengeDeterminism.js';
 import { ArenaManager } from '../gameplay/ArenaManager.js';
 import { InputManager } from '../gameplay/InputManager.js';
 import { ObstacleManager } from '../gameplay/ObstacleManager.js';
@@ -1270,6 +1271,30 @@ export class GameScene extends Phaser.Scene {
         this.elapsedMs >
           previousBest.survivalMs
     };
+
+    if (window.CHAOS_PROTOCOL) {
+      window.CHAOS_PROTOCOL.lastRun = result;
+    }
+
+    if (
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('debugDeterminism')
+    ) {
+      const challenge = this.runConfig.friendChallenge ?? {
+        seed: this.runConfig.seed,
+        difficulty: this.runConfig.difficulty,
+        durationSeconds: this.roundDurationSeconds ?? this.elapsedMs / 1000,
+        allowedMutationIds: this.runConfig.allowedMutationIds,
+        maxActiveMutations: this.runConfig.maxActiveMutations,
+        mutationIntervalMinMs: this.runConfig.mutationIntervalMinMs,
+        mutationIntervalMaxMs: this.runConfig.mutationIntervalMaxMs
+      };
+      const report = window.CHAOS_PROTOCOL?.verifyDeterminism(challenge);
+      console.info('[determinism-check]', {
+        ...report,
+        liveLogComparison: compareReplayAgainstLiveLog(challenge, result.activatedMutationLog)
+      });
+    }
 
     runtime?.recordRun(result);
 

@@ -29,6 +29,8 @@ const requiredFiles = [
   'src/gameplay/ObstacleManager.js',
   'src/gameplay/Player.js',
   'src/chaos/SeededRandom.js',
+  'src/chaos/DeterminismReplay.js',
+  'src/dev/verifyChallengeDeterminism.js',
   'src/chaos/MutationRegistry.js',
   'src/chaos/MutationCompatibility.js',
   'src/chaos/MutationScheduler.js',
@@ -56,7 +58,8 @@ const requiredFiles = [
   'test/progression-system.test.js',
   'test/stats-and-guide.test.js',
   'test/challenge-manager.test.js',
-  'test/friend-duel-runtime.test.js'
+  'test/friend-duel-runtime.test.js',
+  'test/determinism-replay.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -137,10 +140,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.5'
+    packageJson.version !== '0.7.6'
   ) {
     failures.push(
-      'package.json version must be 0.7.5.'
+      'package.json version must be 0.7.6.'
     );
   }
 
@@ -209,7 +212,7 @@ if (
 checkFile(
   'src/main.js',
   [
-    "version: '0.7.5'",
+    "version: '0.7.6'",
     'ChallengeManager',
     'challengeManager',
     'challengeLoadResult',
@@ -217,6 +220,24 @@ checkFile(
     'game: null'
   ]
 );
+
+checkFile('src/chaos/DeterminismReplay.js', [
+  'REPLAY_SCHEMA_VERSION',
+  'export function estimateDrawCount',
+  'export function planSelectionOrder',
+  'export function buildDeterminismFingerprint',
+  'export function compareSequences',
+  'export function planChallengeTimeline',
+  'new MutationScheduler('
+]);
+
+checkFile('src/dev/verifyChallengeDeterminism.js', [
+  'export function verifyChallengeDeterminism',
+  'export function compareReplayAgainstLiveLog',
+  'planChallengeTimeline',
+  'compareSequences',
+  'buildDeterminismFingerprint'
+]);
 
 checkFile(
   'src/config/constants.js',
@@ -356,7 +377,10 @@ checkFile(
     'this.runConfig.scoringWeights',
     'activatedMutationIds',
     'activatedMutationLog',
-    'achievementResult'
+    'achievementResult',
+    'compareReplayAgainstLiveLog',
+    "has('debugDeterminism')",
+    '[determinism-check]'
   ]
 );
 
@@ -637,5 +661,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 8B check passed. Friend Duel challenge links load into a briefing scene and launch deterministic gameplay.'
+  'CHAOS PROTOCOL Milestone 8D check passed. Seeded scheduler diagnostics are available for challenge verification.'
 );

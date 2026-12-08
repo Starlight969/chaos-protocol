@@ -9,6 +9,7 @@ import {
   RuntimeState
 } from './systems/RuntimeState.js';
 import './styles/main.css';
+import { verifyChallengeDeterminism } from './dev/verifyChallengeDeterminism.js';
 
 const runtime = new RuntimeState();
 
@@ -23,7 +24,11 @@ window.CHAOS_PROTOCOL = {
   runtime,
   challengeManager,
   challengeLoadResult,
-  version: '0.7.5'
+  lastRun: null,
+  verifyDeterminism(challenge = challengeManager.currentChallenge) {
+    return verifyChallengeDeterminism(challenge);
+  },
+  version: '0.7.6'
 };
 
 const game =
