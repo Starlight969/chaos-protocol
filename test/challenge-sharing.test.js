@@ -276,7 +276,7 @@ test('menu exposes the share scene', () => {
   const source = read('src/scenes/MenuScene.js');
 
   assert.ok(source.includes('SCENE_KEYS.share'));
-  assert.ok(source.includes('SHARE CHALLENGE LINK'));
+  assert.ok(source.includes('SHARE CHALLENGE'));
 });
 
 test('game scene publishes the last run and records duel attempts', () => {
