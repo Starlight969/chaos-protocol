@@ -24,7 +24,7 @@ window.CHAOS_PROTOCOL = {
   settingsManager,
   settings: settingsManager.values,
   lastRun: null,
-  version: '0.8.0'
+  version: '0.8.1'
 };
 
 const game = new Phaser.Game(gameConfig);

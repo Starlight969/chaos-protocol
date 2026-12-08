@@ -262,5 +262,5 @@ test('main registers the audio manager at version 0.7.7', () => {
   const source = read('src/main.js');
   assert.ok(source.includes('AudioManager'));
   assert.ok(source.includes('audio,'));
-  assert.ok(source.includes("version: '0.8.0'"));
+  assert.ok(source.includes("version: '0.8.1'"));
 });

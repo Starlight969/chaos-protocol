@@ -70,7 +70,9 @@ const requiredFiles = [
   'test/audio-manager.test.js',
   'test/visual-effects-audio.test.js',
   'test/settings-system.test.js',
-  'test/mutation-lifecycle.test.js'
+  'test/mutation-lifecycle.test.js',
+  'scripts/check-build-size.mjs',
+  'test/performance-and-build.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -151,10 +153,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.8.0'
+    packageJson.version !== '0.8.1'
   ) {
     failures.push(
-      'package.json version must be 0.8.0.'
+      'package.json version must be 0.8.1.'
     );
   }
 
@@ -221,7 +223,7 @@ if (
 }
 
 checkFile('src/main.js', [
-  "version: '0.8.0'",
+  "version: '0.8.1'",
   'SettingsManager',
   'settingsManager',
   'settings: settingsManager.values',
@@ -235,6 +237,28 @@ checkFile('src/main.js', [
   'loadFromLocation',
   'lastRun: null',
   'game: null'
+ ]);
+
+checkFile('package.json', [
+  '"size-check": "node scripts/check-build-size.mjs"'
+]);
+
+checkFile('.github/workflows/deploy.yml', [
+  'npm run size-check',
+  'upload-pages-artifact'
+]);
+
+checkFile('src/gameplay/Player.js', [
+  'TRAIL_POOL_SIZE',
+  'createTrailPool',
+  'spawnTrailParticle',
+  'this.trailPool.push'
+]);
+
+checkFile('scripts/check-build-size.mjs', [
+  'totalBytes',
+  'largestJsBytes',
+  'largestCssBytes'
 ]);
 
 checkFile(
@@ -350,7 +374,9 @@ checkFile(
     'chaosArmed',
     'chaosContact',
     'consumeAvoidedCount',
-    'getTotalAvoided'
+    'getTotalAvoided',
+    'hazard.halfWidth = config.width / 2',
+    'hazard.halfHeight = config.height / 2'
   ]
 );
 
@@ -796,7 +822,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 10A check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 10B check failed:\n'
   );
 
   for (
@@ -812,5 +838,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 10A check passed. Mutation lifecycle, cleanup and scene shutdown tests are release-ready.'
+  'CHAOS PROTOCOL Milestone 10B check passed. Hot-path allocations are pooled or cached, and the production build has an enforced size budget.'
 );

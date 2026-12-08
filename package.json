@@ -1,6 +1,6 @@
 {
   "name": "chaos-protocol",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
   "description": "A browser arcade survival game where the rules mutate during play.",
@@ -12,7 +12,8 @@
     "check": "node scripts/check-project.mjs",
     "test": "node --test",
     "build": "npm run check && npm test && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "size-check": "node scripts/check-build-size.mjs"
   },
   "dependencies": {
     "phaser": "3.90.0"

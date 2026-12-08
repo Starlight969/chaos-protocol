@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { COLOURS, PLAYER_CONFIG } from '../config/constants.js';
 
+const TRAIL_POOL_SIZE = 12;
+
 export class Player {
   constructor(scene, arenaManager) {
     this.scene = scene;
@@ -13,6 +15,8 @@ export class Player {
     this.ring = null;
     this.eye = null;
     this.trailTimer = 0;
+    this.trailPool = [];
+    this.trailCursor = 0;
   }
 
   create() {
@@ -37,7 +41,43 @@ export class Player {
     this.body.setDamping(true);
     this.body.setDrag(PLAYER_CONFIG.drag);
     this.body.setMaxVelocity(PLAYER_CONFIG.maxSpeed);
+
+    this.createTrailPool();
+
     return this;
+  }
+
+  createTrailPool() {
+    for (let index = 0; index < TRAIL_POOL_SIZE; index += 1) {
+      const particle = this.scene.add
+        .circle(0, 0, 3, COLOURS.cyan, 0)
+        .setDepth(2)
+        .setVisible(false);
+
+      this.trailPool.push(particle);
+    }
+  }
+
+  spawnTrailParticle(radius) {
+    const particle = this.trailPool[this.trailCursor];
+
+    this.trailCursor = (this.trailCursor + 1) % this.trailPool.length;
+
+    this.scene.tweens.killTweensOf(particle);
+
+    particle.setPosition(this.container.x, this.container.y);
+    particle.setScale(radius / 3);
+    particle.setAlpha(0.28);
+    particle.setVisible(true);
+
+    this.scene.tweens.add({
+      targets: particle,
+      alpha: 0,
+      scale: 0.25,
+      duration: 320,
+      ease: 'Sine.easeOut',
+      onComplete: () => particle.setVisible(false)
+    });
   }
 
   update(delta, inputVector, acceleration = PLAYER_CONFIG.acceleration) {
@@ -65,19 +105,7 @@ export class Player {
     this.trailTimer -= delta;
 
     if (speed > 80 && this.trailTimer <= 0) {
-      const particle = this.scene.add
-        .circle(this.container.x, this.container.y, Phaser.Math.Between(2, 5), COLOURS.cyan, 0.28)
-        .setDepth(2);
-
-      this.scene.tweens.add({
-        targets: particle,
-        alpha: 0,
-        scale: 0.25,
-        duration: 320,
-        ease: 'Sine.easeOut',
-        onComplete: () => particle.destroy()
-      });
-
+      this.spawnTrailParticle(Phaser.Math.Between(2, 5));
       this.trailTimer = 42;
     }
   }
@@ -108,6 +136,12 @@ export class Player {
   get y() { return this.container.y; }
 
   destroy() {
+    for (const particle of this.trailPool) {
+      this.scene.tweens.killTweensOf(particle);
+      particle.destroy();
+    }
+
+    this.trailPool = [];
     this.container?.destroy();
     this.container = null;
     this.body = null;

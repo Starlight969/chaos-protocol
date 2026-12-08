@@ -41,6 +41,9 @@ jobs:
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
 
+      - name: Check production build size
+        run: npm run size-check
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
