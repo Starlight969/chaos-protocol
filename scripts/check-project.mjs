@@ -23,7 +23,7 @@ const requiredFiles = [
   'src/systems/ScoreManager.js',
   'src/systems/AchievementManager.js',
   'src/systems/ChallengeManager.js',
-  'src/systems/ChallengeHistory.js',
+  'src/systems/ChallengeHistory.js',\n  'src/systems/AudioManager.js',
   'src/systems/ChallengeFactory.js',
   'src/ui/clipboard.js',
   'src/ui/uiFactory.js',
@@ -61,7 +61,7 @@ const requiredFiles = [
   'test/stats-and-guide.test.js',
   'test/challenge-manager.test.js',
   'test/friend-duel-runtime.test.js',
-  'test/challenge-sharing.test.js'
+  'test/challenge-sharing.test.js',\n  'test/audio-manager.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -142,10 +142,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.6'
+    packageJson.version !== '0.7.7'
   ) {
     failures.push(
-      'package.json version must be 0.7.6.'
+      'package.json version must be 0.7.7.'
     );
   }
 
@@ -211,20 +211,19 @@ if (
   }
 }
 
-checkFile(
-  'src/main.js',
-  [
-    "version: '0.7.6'",
-    'ChallengeManager',
-    'ChallengeHistory',
-    'challengeManager',
-    'challengeHistory',
-    'challengeLoadResult',
-    'lastRun: null',
-    'loadFromLocation',
-    'game: null'
-  ]
-);
+checkFile('src/main.js', [
+  "version: '0.7.7'",
+  'ChallengeManager',
+  'ChallengeHistory',
+  'AudioManager',
+  'challengeManager',
+  'challengeHistory',
+  'challengeLoadResult',
+  'audio,',
+  'loadFromLocation',
+  'lastRun: null',
+  'game: null'
+]);
 
 checkFile(
   'src/config/constants.js',
@@ -677,7 +676,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 8C check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 9A check failed:\n'
   );
 
   for (
@@ -693,5 +692,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 8C check passed. Challenge links can be generated, copied and compared locally.'
+  'CHAOS PROTOCOL Milestone 9A check passed. Generated Web Audio cues and ambience are available and persisted.'
 );
