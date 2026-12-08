@@ -258,7 +258,7 @@ test('game scene accepts friend duel only with a loaded challenge', () => {
     ]
   ) {
     assert.ok(
-      source.includes(marker),
+      normalizedSource.includes(marker),
       `Missing ${marker}`
     );
   }
@@ -268,6 +268,9 @@ test('friend duel applies challenge runtime parameters', () => {
   const source = read(
     'src/scenes/GameScene.js'
   );
+
+  const normalizedSource =
+    source.replace(/\s+/g, ' ');
 
   for (
     const marker of [
