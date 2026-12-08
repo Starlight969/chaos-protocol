@@ -135,12 +135,6 @@ export class HomeScene extends Phaser.Scene {
       color: '#22d3ee'
     });
 
-    this.add.text(112, 654, 'VIBECODED BY SHUBHAM', {
-      fontFamily: 'monospace',
-      fontSize: '10px',
-      color: '#85869a',
-      letterSpacing: 2
-    });
   }
 
   createNavigation() {
@@ -245,11 +239,14 @@ export class HomeScene extends Phaser.Scene {
       onClick: () => this.scene.start(SCENE_KEYS.share)
     });
 
-    this.add.text(710, 620, 'PROGRESS SAVES AUTOMATICALLY', {
-      fontFamily: 'monospace',
-      fontSize: '9px',
-      color: '#4c4d5c',
-      letterSpacing: 1
-    }).setOrigin(0.5);
+    createButton(this, {
+      x: 710,
+      y: 600,
+      width: 340,
+      height: 48,
+      label: 'CREDITS',
+      accent: COLOURS.purple,
+      onClick: () => this.scene.start(SCENE_KEYS.credits)
+    });
   }
 }
