@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLOURS, SCENE_KEYS } from '../config/constants.js';
+import { attachAudioUnlock } from '../systems/audioBridge.js';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
@@ -7,6 +8,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    attachAudioUnlock(this);
     this.cameras.main.setBackgroundColor(COLOURS.background);
 
     const message = this.add
