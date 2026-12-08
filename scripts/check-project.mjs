@@ -62,7 +62,8 @@ const requiredFiles = [
   'test/stats-and-guide.test.js',
   'test/challenge-manager.test.js',
   'test/friend-duel-runtime.test.js',
-  'test/challenge-sharing.test.js',\n  'test/audio-manager.test.js'
+  'test/challenge-sharing.test.js',
+  'test/audio-manager.test.js'
 ];
 
 for (const file of requiredFiles) {
