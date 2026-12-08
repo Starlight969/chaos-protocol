@@ -23,14 +23,15 @@ const requiredFiles = [
   'src/systems/ScoreManager.js',
   'src/systems/AchievementManager.js',
   'src/systems/ChallengeManager.js',
+  'src/systems/ChallengeHistory.js',
+  'src/systems/ChallengeFactory.js',
+  'src/ui/clipboard.js',
   'src/ui/uiFactory.js',
   'src/gameplay/ArenaManager.js',
   'src/gameplay/InputManager.js',
   'src/gameplay/ObstacleManager.js',
   'src/gameplay/Player.js',
   'src/chaos/SeededRandom.js',
-  'src/chaos/DeterminismReplay.js',
-  'src/dev/verifyChallengeDeterminism.js',
   'src/chaos/MutationRegistry.js',
   'src/chaos/MutationCompatibility.js',
   'src/chaos/MutationScheduler.js',
@@ -45,6 +46,7 @@ const requiredFiles = [
   'src/scenes/StatsScene.js',
   'src/scenes/HowToPlayScene.js',
   'src/scenes/FriendDuelBriefingScene.js',
+  'src/scenes/ShareChallengeScene.js',
   'src/scenes/GameScene.js',
   'src/scenes/PauseScene.js',
   'src/scenes/ResultsScene.js',
@@ -59,7 +61,7 @@ const requiredFiles = [
   'test/stats-and-guide.test.js',
   'test/challenge-manager.test.js',
   'test/friend-duel-runtime.test.js',
-  'test/determinism-replay.test.js'
+  'test/challenge-sharing.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -214,30 +216,15 @@ checkFile(
   [
     "version: '0.7.6'",
     'ChallengeManager',
+    'ChallengeHistory',
     'challengeManager',
+    'challengeHistory',
     'challengeLoadResult',
+    'lastRun: null',
     'loadFromLocation',
     'game: null'
   ]
 );
-
-checkFile('src/chaos/DeterminismReplay.js', [
-  'REPLAY_SCHEMA_VERSION',
-  'export function estimateDrawCount',
-  'export function planSelectionOrder',
-  'export function buildDeterminismFingerprint',
-  'export function compareSequences',
-  'export function planChallengeTimeline',
-  'new MutationScheduler('
-]);
-
-checkFile('src/dev/verifyChallengeDeterminism.js', [
-  'export function verifyChallengeDeterminism',
-  'export function compareReplayAgainstLiveLog',
-  'planChallengeTimeline',
-  'compareSequences',
-  'buildDeterminismFingerprint'
-]);
 
 checkFile(
   'src/config/constants.js',
@@ -245,7 +232,8 @@ checkFile(
     "achievements: 'AchievementsScene'",
     "stats: 'StatsScene'",
     "howToPlay: 'HowToPlayScene'",
-    "friendDuelBriefing: 'FriendDuelBriefingScene'"
+    "friendDuelBriefing: 'FriendDuelBriefingScene'",
+    "share: 'ShareChallengeScene'"
   ]
 );
 
@@ -255,7 +243,8 @@ checkFile(
     'AchievementsScene',
     'StatsScene',
     'HowToPlayScene',
-    'FriendDuelBriefingScene'
+    'FriendDuelBriefingScene',
+    'ShareChallengeScene'
   ]
 );
 
@@ -378,9 +367,11 @@ checkFile(
     'activatedMutationIds',
     'activatedMutationLog',
     'achievementResult',
-    'compareReplayAgainstLiveLog',
-    "has('debugDeterminism')",
-    '[determinism-check]'
+    'CHAOS_PROTOCOL.lastRun',
+    'challengeHistory?.recordAttempt',
+    'mutationPool:',
+    'customConfig:',
+    'difficulty: this.runConfig.difficulty'
   ]
 );
 
@@ -448,6 +439,45 @@ checkFile(
   ]
 );
 
+checkFile('src/systems/ChallengeHistory.js', [
+  'CHALLENGE_HISTORY_STORAGE_KEY',
+  'chaos-protocol-challenge-attempts-v1',
+  'MAX_ATTEMPTS_PER_CHALLENGE',
+  'export class ChallengeHistory',
+  'recordAttempt',
+  'getRankedAttempts',
+  'getComparison',
+  "scope: 'local-device'"
+]);
+
+checkFile('src/systems/ChallengeFactory.js', [
+  'challengeFromCustomConfig',
+  'challengeFromRunResult',
+  'describeChallenge',
+  'normaliseCustomConfig',
+  'createChallenge'
+]);
+
+checkFile('src/ui/clipboard.js', [
+  'CLIPBOARD_METHODS',
+  'export async function copyTextToClipboard',
+  'navigator?.clipboard',
+  'execCommand',
+  'manual'
+]);
+
+checkFile('src/scenes/ShareChallengeScene.js', [
+  'SCENE_KEYS.share',
+  'createChallengeUrl',
+  'copyTextToClipboard',
+  'challengeFromRunResult',
+  'challengeFromCustomConfig',
+  'LOCAL ATTEMPTS ON THIS DEVICE',
+  'COPY LINK',
+  'PLAY THIS DUEL',
+  'KeyCodes.ESC'
+]);
+
 checkFile(
   'src/scenes/LevelSelectScene.js',
   [
@@ -465,6 +495,8 @@ checkFile(
     'SCENE_KEYS.stats',
     'SCENE_KEYS.howToPlay',
     'SCENE_KEYS.friendDuelBriefing',
+    'SCENE_KEYS.share',
+    'SHARE CHALLENGE LINK',
     'getFriendDuelEntry',
     'challengeSummary.status',
     'FRIEND DUEL / READY',
@@ -645,7 +677,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 8B check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 8C check failed:\n'
   );
 
   for (
@@ -661,5 +693,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 8D check passed. Seeded scheduler diagnostics are available for challenge verification.'
+  'CHAOS PROTOCOL Milestone 8C check passed. Challenge links can be generated, copied and compared locally.'
 );
