@@ -299,5 +299,5 @@ test('main registers challenge history and last run state', () => {
   assert.ok(source.includes('ChallengeHistory'));
   assert.ok(source.includes('challengeHistory'));
   assert.ok(source.includes('lastRun: null'));
-  assert.ok(source.includes("version: '0.7.8'"));
+  assert.ok(source.includes("version: '0.7.9'"));
 });
