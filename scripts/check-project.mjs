@@ -504,7 +504,7 @@ checkFile('src/systems/audioBridge.js', [
 ]);
 
 checkFile('src/ui/effects.js', [
-  "import Phaser from 'phaser'",
+  'function randomBetween(min, max)',
   'export function prefersReducedMotion',
   'export function screenShakeAllowed',
   'export function particlesAllowed',
