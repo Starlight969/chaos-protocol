@@ -14,18 +14,28 @@ export class ArenaManager {
     const centreY = y + height / 2;
     const accent = Phaser.Display.Color.HexStringToColor(this.level.accent).color;
 
-    this.scene.add.rectangle(centreX, centreY, width, height, COLOURS.backgroundSecondary, 0.78)
-      .setStrokeStyle(2, accent, 0.9);
-    this.scene.add.rectangle(centreX, centreY, width - 16, height - 16)
-      .setStrokeStyle(1, COLOURS.cyan, 0.22);
+    this.scene.add.rectangle(centreX + 5, centreY + 9, width, height, 0x000000, 0.5).setDepth(-3);
+    this.scene.add.rectangle(centreX, centreY, width, height, COLOURS.backgroundSecondary, 0.82)
+      .setStrokeStyle(2, accent, 0.9).setDepth(-2);
 
-    const corners = this.scene.add.graphics();
-    const inset = 12;
-    const length = 32;
-    const left = x + inset;
-    const right = x + width - inset;
-    const top = y + inset;
-    const bottom = y + height - inset;
+    const floor = this.scene.add.graphics().setDepth(-1);
+    const cell = 52;
+    floor.lineStyle(1, accent, 0.08);
+    for (let gx = x + cell; gx < x + width; gx += cell) floor.lineBetween(gx, y + 4, gx, y + height - 4);
+    for (let gy = y + cell; gy < y + height; gy += cell) floor.lineBetween(x + 4, gy, x + width - 4, gy);
+    floor.lineStyle(1, COLOURS.cyan, 0.05);
+    floor.strokeRect(x + 46, y + 34, width - 92, height - 68);
+    floor.strokeRect(x + 92, y + 68, width - 184, height - 136);
+    floor.lineStyle(1, accent, 0.12);
+    floor.strokeCircle(centreX, centreY, Math.min(width, height) * 0.3);
+
+    this.scene.add.rectangle(centreX, centreY, width - 16, height - 16)
+      .setStrokeStyle(1, COLOURS.cyan, 0.22).setDepth(-1);
+
+    const corners = this.scene.add.graphics().setDepth(1);
+    const inset = 12, length = 32;
+    const left = x + inset, right = x + width - inset;
+    const top = y + inset, bottom = y + height - inset;
     corners.lineStyle(2, accent, 0.75);
     corners.lineBetween(left, top, left + length, top);
     corners.lineBetween(left, top, left, top + length);

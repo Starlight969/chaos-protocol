@@ -74,24 +74,26 @@ export const SOUND_DEFINITIONS = Object.freeze({
 export const AMBIENCE_DEFINITIONS = Object.freeze({
   menu: {
     drones: [
-      { type: 'sine', frequency: 55, gain: 0.26 },
-      { type: 'sine', frequency: 82.41, gain: 0.14 },
-      { type: 'triangle', frequency: 164.81, gain: 0.05 }
+      { type: 'sine', frequency: 55, gain: 0.14 },
+      { type: 'sine', frequency: 82.41, gain: 0.08 },
+      { type: 'triangle', frequency: 164.81, gain: 0.03 }
     ],
-    modulation: { frequency: 0.07, depth: 0.09 }
+    modulation: { frequency: 0.07, depth: 0.05 }
   },
   gameplay: {
     drones: [
-      { type: 'sawtooth', frequency: 48, gain: 0.16 },
-      { type: 'sine', frequency: 73.42, gain: 0.2 },
-      { type: 'triangle', frequency: 146.83, gain: 0.07 }
+      { type: 'sawtooth', frequency: 48, gain: 0.085 },
+      { type: 'sine', frequency: 73.42, gain: 0.11 },
+      { type: 'triangle', frequency: 146.83, gain: 0.035 }
     ],
-    modulation: { frequency: 0.19, depth: 0.14 }
+    modulation: { frequency: 0.19, depth: 0.07 }
   }
 });
 
 const DEFAULT_SETTINGS = Object.freeze({ musicVolume: 0.55, sfxVolume: 0.75, muted: false });
 const MINIMUM_GAIN = 0.0001;
+const TENSION_MIN_SCALE = 0.4;
+const TENSION_MAX_SCALE = 2.2;
 
 function createMemoryStorage() {
   const map = new Map();
@@ -145,6 +147,8 @@ export class AudioManager {
     this.sfxGain = null;
     this.ambienceTrack = null;
     this.ambienceNodes = [];
+    this.ambienceTension = 0;
+    this.ambienceDroneGains = [];
     this.unlocked = false;
     this.failed = false;
     this.settings = this.load();
@@ -331,13 +335,40 @@ export class AudioManager {
       return false;
     }
     this.ambienceNodes = nodes;
+    this.ambienceDroneGains = definition.drones.map((drone) => drone.gain);
+    this.ambienceTension = 0;
     this.ambienceTrack = trackId;
+    return true;
+  }
+
+  setAmbienceTension(ratio) {
+    const target = clampVolume(ratio, 0);
+    this.ambienceTension = target;
+    if (!this.context || this.ambienceNodes.length === 0) return false;
+
+    const now = this.context.currentTime ?? 0;
+    const scale = TENSION_MIN_SCALE + (TENSION_MAX_SCALE - TENSION_MIN_SCALE) * target;
+    for (let index = 0; index < this.ambienceDroneGains.length; index += 1) {
+      const node = this.ambienceNodes[index];
+      const baseGain = this.ambienceDroneGains[index];
+      if (!node?.envelope?.gain) continue;
+      try {
+        node.envelope.gain.linearRampToValueAtTime(
+          Math.max(MINIMUM_GAIN, baseGain * scale),
+          now + 0.25
+        );
+      } catch {
+        return false;
+      }
+    }
     return true;
   }
 
   stopAmbience() {
     if (this.ambienceNodes.length === 0) {
       this.ambienceTrack = null;
+      this.ambienceDroneGains = [];
+      this.ambienceTension = 0;
       return false;
     }
     const now = this.context?.currentTime ?? 0;
@@ -352,6 +383,8 @@ export class AudioManager {
       }
     }
     this.ambienceNodes = [];
+    this.ambienceDroneGains = [];
+    this.ambienceTension = 0;
     this.ambienceTrack = null;
     return true;
   }

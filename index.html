@@ -20,18 +20,65 @@
   </head>
   <body>
     <div id="app">
-      <header class="brand-bar">
+      <div id="game-container" aria-label="CHAOS PROTOCOL game"></div>
+
+      <header class="brand-bar" aria-hidden="true">
         <span class="brand-mark">CHAOS PROTOCOL</span>
         <span class="brand-tag">RULE MUTATION ARCADE</span>
       </header>
 
-      <div id="game-container" aria-label="CHAOS PROTOCOL game"></div>
+      <button id="fullscreen-toggle" type="button" aria-label="Toggle fullscreen">
+        <svg id="fs-icon-expand" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21v-3a2 2 0 0 1 2-2h3" />
+        </svg>
+        <svg id="fs-icon-contract" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3M16 3v3a2 2 0 0 0 2 2h3M8 21v-3a2 2 0 0 0-2-2H3M16 21v-3a2 2 0 0 1 2-2h3" />
+        </svg>
+        <span id="fullscreen-label">FULLSCREEN</span>
+      </button>
 
-      <p class="brand-footer">
-        You control the game. The game controls everything else.
-      </p>
+      <p class="brand-footer" aria-hidden="true">You control the game. The game controls everything else.</p>
     </div>
 
     <script type="module" src="./src/main.js"></script>
+    <script>
+      (function () {
+        var button = document.getElementById('fullscreen-toggle');
+        var stage = document.getElementById('app');
+        var label = document.getElementById('fullscreen-label');
+        var expandIcon = document.getElementById('fs-icon-expand');
+        var contractIcon = document.getElementById('fs-icon-contract');
+        if (!button || !stage) return;
+
+        function requestFullscreen(element) {
+          if (element.requestFullscreen) return element.requestFullscreen();
+          if (element.webkitRequestFullscreen) return element.webkitRequestFullscreen();
+        }
+
+        function exitFullscreen() {
+          if (document.exitFullscreen) return document.exitFullscreen();
+          if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+        }
+
+        function syncFullscreenState() {
+          var active = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+          if (label) label.textContent = active ? 'EXIT' : 'FULLSCREEN';
+          if (expandIcon) expandIcon.style.display = active ? 'none' : 'block';
+          if (contractIcon) contractIcon.style.display = active ? 'block' : 'none';
+          button.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Enter fullscreen');
+        }
+
+        button.addEventListener('click', function () {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            exitFullscreen();
+          } else {
+            requestFullscreen(stage);
+          }
+        });
+
+        document.addEventListener('fullscreenchange', syncFullscreenState);
+        document.addEventListener('webkitfullscreenchange', syncFullscreenState);
+      })();
+    </script>
   </body>
 </html>

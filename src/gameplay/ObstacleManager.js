@@ -59,32 +59,26 @@ export class ObstacleManager {
   }
 
   createHazard(config) {
-    const hazard = this.scene.add.rectangle(
-      config.x,
-      config.y,
-      config.width,
-      config.height,
-      COLOURS.danger,
-      0.86
-    );
-
-    hazard
-      .setStrokeStyle(1, COLOURS.text, 0.24)
-      .setDepth(5);
+    const shadow = this.scene.add.rectangle(config.x + 4, config.y + 7, config.width, config.height, 0x000000, 0.45).setDepth(3);
+    const glow = this.scene.add.rectangle(config.x, config.y, config.width + 14, config.height + 14, COLOURS.danger, 0.14)
+      .setDepth(4).setBlendMode(Phaser.BlendModes.ADD);
+    const hazard = this.scene.add.rectangle(config.x, config.y, config.width, config.height, COLOURS.danger, 0.86);
+    hazard.setStrokeStyle(1, COLOURS.text, 0.3).setDepth(5);
+    const highlight = this.scene.add.rectangle(config.x, config.y - config.height / 2 + 2, config.width, 2, 0xffffff, 0.3).setDepth(6);
 
     this.scene.physics.add.existing(hazard);
     hazard.body.setAllowGravity(false);
     hazard.body.setImmovable(true);
     hazard.body.setVelocity(config.vx, config.vy);
-
     hazard.chaosArmed = false;
     hazard.chaosContact = false;
     hazard.halfWidth = config.width / 2;
     hazard.halfHeight = config.height / 2;
-
+    hazard.chaosShadow = shadow;
+    hazard.chaosGlow = glow;
+    hazard.chaosHighlight = highlight;
     this.group.add(hazard);
     this.hazards.push(hazard);
-
     return hazard;
   }
 
@@ -115,6 +109,18 @@ export class ObstacleManager {
     );
 
     return Math.hypot(dx, dy);
+  }
+
+  getClosestHazardDistance() {
+    const point = this.getPlayerPoint();
+    if (!point) return Number.POSITIVE_INFINITY;
+    let closest = Number.POSITIVE_INFINITY;
+    for (const hazard of this.hazards) {
+      if (!hazard.active) continue;
+      const distance = this.getDistanceToHazard(hazard, point);
+      if (distance < closest) closest = distance;
+    }
+    return closest;
   }
 
   trackNearMiss(hazard, point) {
@@ -150,8 +156,17 @@ export class ObstacleManager {
         continue;
       }
 
-      if (point) {
-        this.trackNearMiss(hazard, point);
+      if (point) this.trackNearMiss(hazard, point);
+
+      hazard.chaosShadow?.setPosition(hazard.x + 4, hazard.y + 7);
+      hazard.chaosHighlight?.setPosition(hazard.x, hazard.y - hazard.halfHeight + 2);
+      if (hazard.chaosGlow) {
+        hazard.chaosGlow.setPosition(hazard.x, hazard.y);
+        if (point) {
+          const proximity = this.getDistanceToHazard(hazard, point);
+          const closeness = Math.max(0, 1 - proximity / CLEAR_RADIUS);
+          hazard.chaosGlow.setAlpha(0.14 + closeness * 0.42);
+        }
       }
 
       const halfWidth = hazard.halfWidth;

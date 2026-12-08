@@ -38,3 +38,9 @@ export function attachAudioUnlock(scene) {
   scene.input.keyboard?.once('keydown', unlockAudio);
   return true;
 }
+
+export function setAmbienceTension(ratio) {
+  const audio = getAudio();
+  if (!audio || typeof audio.setAmbienceTension !== 'function') return false;
+  return audio.setAmbienceTension(ratio);
+}

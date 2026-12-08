@@ -34,6 +34,7 @@ import {
   AMBIENCE_TRACKS,
   playAmbience,
   playCue,
+  setAmbienceTension,
   SOUND_IDS,
   stopAmbience
 } from '../systems/audioBridge.js';
@@ -432,6 +433,8 @@ export class GameScene extends Phaser.Scene {
 
     createGridBackground(this, 0.3);
     playAmbience(AMBIENCE_TRACKS.gameplay);
+    this.ambienceTension = 0;
+    this.tensionTimer = 0;
 
     this.arenaManager =
       new ArenaManager(
@@ -844,6 +847,15 @@ export class GameScene extends Phaser.Scene {
       );
 
     this.obstacleManager.update();
+
+    this.tensionTimer -= delta;
+    if (this.tensionTimer <= 0) {
+      const distance = this.obstacleManager.getClosestHazardDistance();
+      const target = Number.isFinite(distance) ? Math.max(0, Math.min(1, 1 - distance / 150)) : 0;
+      this.ambienceTension += (target - this.ambienceTension) * 0.35;
+      setAmbienceTension(this.ambienceTension);
+      this.tensionTimer = 120;
+    }
 
     const avoided =
       this.obstacleManager
@@ -1329,6 +1341,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   shutdownScene() {
+    setAmbienceTension(0);
     stopAmbience();
 
     this.countdownEvent?.remove(false);

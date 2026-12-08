@@ -264,3 +264,24 @@ test('main registers the audio manager at version 0.7.7', () => {
   assert.ok(source.includes('audio,'));
   assert.ok(source.includes("version: '0.8.2'"));
 });
+
+
+test('ambience tension modulates existing drone gains without adding audio nodes', async () => {
+  const { AMBIENCE_DEFINITIONS, AudioManager } = await load('src/systems/AudioManager.js');
+  const context = createFakeContext();
+  const manager = new AudioManager({ storage: createFakeStorage(), contextFactory: () => context });
+  manager.unlock();
+  manager.startAmbience('gameplay');
+  const oscillatorCount = context.oscillators.length;
+  assert.equal(manager.setAmbienceTension(0), true);
+  const clearGain = context.gains[3].gain.calls.at(-1)[1];
+  assert.ok(Math.abs(clearGain - AMBIENCE_DEFINITIONS.gameplay.drones[0].gain * 0.4) < 1e-9);
+  assert.equal(manager.setAmbienceTension(1), true);
+  const dangerGain = context.gains[3].gain.calls.at(-1)[1];
+  assert.ok(Math.abs(dangerGain - AMBIENCE_DEFINITIONS.gameplay.drones[0].gain * 2.2) < 1e-9);
+  assert.equal(context.oscillators.length, oscillatorCount);
+  assert.equal(manager.ambienceNodes.length, AMBIENCE_DEFINITIONS.gameplay.drones.length + 1);
+  manager.stopAmbience();
+  assert.deepEqual(manager.ambienceDroneGains, []);
+  assert.equal(manager.ambienceTension, 0);
+});

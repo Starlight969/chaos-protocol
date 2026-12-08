@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { COLOURS, PLAYER_CONFIG } from '../config/constants.js';
 
 const TRAIL_POOL_SIZE = 12;
+const SHADOW_OFFSET_X = 7;
+const SHADOW_OFFSET_Y = 11;
 
 export class Player {
   constructor(scene, arenaManager) {
@@ -14,6 +16,11 @@ export class Player {
     this.core = null;
     this.ring = null;
     this.eye = null;
+    this.shadow = null;
+    this.glow = null;
+    this.innerRing = null;
+    this.idleTween = null;
+    this.glowTween = null;
     this.trailTimer = 0;
     this.trailPool = [];
     this.trailCursor = 0;
@@ -27,11 +34,15 @@ export class Player {
       PLAYER_CONFIG.arenaPadding
     );
 
-    this.container = this.scene.add.container(start.x, start.y);
+    this.shadow = this.scene.add.ellipse(start.x + SHADOW_OFFSET_X, start.y + SHADOW_OFFSET_Y, PLAYER_CONFIG.radius * 2.5, PLAYER_CONFIG.radius * 1.5, 0x000000, 0.42).setDepth(3);
+    this.glow = this.scene.add.circle(start.x, start.y, PLAYER_CONFIG.radius + 15, COLOURS.cyan, 0.17).setDepth(7).setBlendMode(Phaser.BlendModes.ADD);
+    this.container = this.scene.add.container(start.x, start.y).setDepth(9);
     this.ring = this.scene.add.circle(0, 0, PLAYER_CONFIG.radius + 7).setStrokeStyle(2, COLOURS.text, 0.88);
+    this.innerRing = this.scene.add.circle(0, 0, PLAYER_CONFIG.radius + 3).setStrokeStyle(1, COLOURS.cyan, 0.45);
     this.core = this.scene.add.circle(0, 0, PLAYER_CONFIG.radius, COLOURS.cyan, 1);
+    const highlight = this.scene.add.circle(-PLAYER_CONFIG.radius * 0.3, -PLAYER_CONFIG.radius * 0.35, PLAYER_CONFIG.radius * 0.42, 0xffffff, 0.35);
     this.eye = this.scene.add.circle(6, 5, 5, COLOURS.background, 1);
-    this.container.add([this.ring, this.core, this.eye]);
+    this.container.add([this.ring, this.innerRing, this.core, highlight, this.eye]);
 
     this.scene.physics.add.existing(this.container);
     this.body = this.container.body;
@@ -43,8 +54,29 @@ export class Player {
     this.body.setMaxVelocity(PLAYER_CONFIG.maxSpeed);
 
     this.createTrailPool();
+    this.createIdleMotion();
 
     return this;
+  }
+
+  createIdleMotion() {
+    if (globalThis.CHAOS_PROTOCOL?.settings?.reducedMotion === true) return;
+    this.idleTween = this.scene.tweens.add({
+      targets: this.ring, scale: 1.07, duration: 1150,
+      yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+    });
+    this.glowTween = this.scene.tweens.add({
+      targets: this.glow, alpha: 0.3, scale: 1.12, duration: 900,
+      yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+    });
+  }
+
+  createGlowPulse() {
+    if (globalThis.CHAOS_PROTOCOL?.settings?.reducedMotion === true || !this.glow) return;
+    this.glowTween = this.scene.tweens.add({
+      targets: this.glow, alpha: 0.3, scale: 1.12, duration: 900,
+      yoyo: true, repeat: -1, ease: 'Sine.easeInOut'
+    });
   }
 
   createTrailPool() {
@@ -86,14 +118,24 @@ export class Player {
 
     const seconds = delta / 1000;
     const speed = Math.hypot(this.body.velocity.x, this.body.velocity.y);
+    const speedRatio = Math.min(1, speed / PLAYER_CONFIG.maxSpeed);
 
     this.ring.rotation += seconds * 1.8;
+    this.innerRing.rotation -= seconds * 2.6;
+    this.shadow?.setPosition(this.container.x + SHADOW_OFFSET_X, this.container.y + SHADOW_OFFSET_Y);
+    this.shadow?.setAlpha(0.42 - speedRatio * 0.14);
+    this.glow?.setPosition(this.container.x, this.container.y);
+    this.glow?.setAlpha(0.17 + speedRatio * 0.15);
 
     if (speed > 30) {
       const angle = Math.atan2(this.body.velocity.y, this.body.velocity.x);
       this.eye.setPosition(Math.cos(angle) * 7, Math.sin(angle) * 7);
+      this.core.setScale(1 + speedRatio * 0.16, 1 - speedRatio * 0.1);
+      this.core.setRotation(angle);
     } else if (inputVector.x === 0 && inputVector.y === 0) {
       this.eye.setPosition(6, 5);
+      this.core.setScale(1, 1);
+      this.core.setRotation(0);
     }
 
     this.container.setAlpha(
@@ -123,7 +165,19 @@ export class Player {
     const dist = Math.max(1, Math.hypot(dx, dy));
     this.body.velocity.x += (dx / dist) * PLAYER_CONFIG.knockback;
     this.body.velocity.y += (dy / dist) * PLAYER_CONFIG.knockback;
-    this.scene.tweens.add({ targets: this.core, scale: 1.4, duration: 80, yoyo: true, ease: 'Sine.easeOut' });
+    this.scene.tweens.add({ targets: this.core, scale: 1.45, duration: 80, yoyo: true, ease: 'Sine.easeOut' });
+    if (this.glow) {
+      this.scene.tweens.killTweensOf(this.glow);
+      this.glow.setFillStyle(COLOURS.danger, 0.55).setAlpha(0.55);
+      this.scene.tweens.add({
+        targets: this.glow, alpha: 0.17, scale: 1, duration: 420,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          this.glow?.setFillStyle(COLOURS.cyan, 0.17);
+          this.createGlowPulse();
+        }
+      });
+    }
     return true;
   }
 
@@ -142,11 +196,20 @@ export class Player {
     }
 
     this.trailPool = [];
+    this.idleTween?.stop();
+    this.idleTween = null;
+    this.glowTween?.stop();
+    this.glowTween = null;
+    this.shadow?.destroy();
+    this.glow?.destroy();
     this.container?.destroy();
+    this.shadow = null;
+    this.glow = null;
     this.container = null;
     this.body = null;
     this.core = null;
     this.ring = null;
+    this.innerRing = null;
     this.eye = null;
   }
 }
