@@ -30,6 +30,19 @@ import {
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
+import {
+  AMBIENCE_TRACKS,
+  playAmbience,
+  playCue,
+  SOUND_IDS,
+  stopAmbience
+} from '../systems/audioBridge.js';
+import {
+  applySceneAtmosphere,
+  flashTint,
+  screenShakeAllowed,
+  triggerGlitch
+} from '../ui/effects.js';
 
 const MODE_SCORE_MULTIPLIERS =
   Object.freeze({
@@ -418,6 +431,7 @@ export class GameScene extends Phaser.Scene {
     );
 
     createGridBackground(this, 0.3);
+    playAmbience(AMBIENCE_TRACKS.gameplay);
 
     this.arenaManager =
       new ArenaManager(
@@ -451,6 +465,8 @@ export class GameScene extends Phaser.Scene {
     this.createCollisionHandling();
     this.createChaosEngine();
     this.runCountdown();
+
+    applySceneAtmosphere(this, { vignetteAlpha: 0.38 });
 
     this.events.once(
       Phaser.Scenes.Events.SHUTDOWN,
@@ -743,6 +759,7 @@ export class GameScene extends Phaser.Scene {
             countText.setText(
               String(count)
             );
+            playCue(SOUND_IDS.countdownTick);
 
             return;
           }
@@ -767,6 +784,8 @@ export class GameScene extends Phaser.Scene {
 
   beginRound() {
     this.roundState = 'running';
+    playCue(SOUND_IDS.countdownGo);
+    triggerGlitch(this, 'soft');
     this.inputManager.setEnabled(true);
     this.chaosEngine.start();
 
@@ -927,6 +946,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   showMutationWarning(mutation) {
+    playCue(SOUND_IDS.mutationWarning);
+
     if (
       this.roundState !== 'running'
     ) {
@@ -1049,6 +1070,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMutationActivated(mutation) {
+    playCue(SOUND_IDS.mutationActivate);
+    triggerGlitch(this, 'normal');
+
     if (mutation?.id) {
       this.activatedMutationIds.add(
         mutation.id
@@ -1069,6 +1093,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMutationDeactivated(mutation) {
+    playCue(SOUND_IDS.mutationExpire);
+
     if (
       this.roundState === 'running'
     ) {
@@ -1114,6 +1140,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   handlePlayerHazardCollision(hazard) {
+    playCue(SOUND_IDS.collision);
+    flashTint(this, COLOURS.danger);
+
     if (
       this.roundState !== 'running'
     ) {
@@ -1139,10 +1168,12 @@ export class GameScene extends Phaser.Scene {
       .setText('COLLISION DETECTED')
       .setColor('#ff416c');
 
-    this.cameras.main.shake(
-      150,
-      0.006
-    );
+    if (screenShakeAllowed()) {
+      this.cameras.main.shake(
+        150,
+        0.006
+      );
+    }
 
     this.cameras.main.flash(
       100,
@@ -1261,6 +1292,9 @@ export class GameScene extends Phaser.Scene {
         this.elapsedMs > previousBest.survivalMs
     };
 
+    playCue(completed ? SOUND_IDS.victory : SOUND_IDS.gameOver);
+    triggerGlitch(this, completed ? 'soft' : 'hard');
+
     runtime?.recordRun(result);
 
     result.achievementResult = runtime?.lastAchievementResult ?? null;
@@ -1295,6 +1329,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   shutdownScene() {
+    stopAmbience();
+
     this.countdownEvent?.remove(false);
     this.countdownEvent = null;
 
