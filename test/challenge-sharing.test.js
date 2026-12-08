@@ -82,8 +82,18 @@ test('challenge history comparison is explicitly local', async () => {
   const { ChallengeHistory } = await load('src/systems/ChallengeHistory.js');
   const history = new ChallengeHistory(createFakeStorage());
 
-  history.recordAttempt('CP1-00000002', { score: 1000, survivalMs: 20000, grade: 'D' });
-  history.recordAttempt('CP1-00000002', { score: 800, survivalMs: 18000, grade: 'F' });
+  history.recordAttempt('CP1-00000002', {
+    score: 1000,
+    survivalMs: 20000,
+    grade: 'D',
+    recordedAt: '2026-12-08T10:00:00.000Z'
+  });
+  history.recordAttempt('CP1-00000002', {
+    score: 800,
+    survivalMs: 18000,
+    grade: 'F',
+    recordedAt: '2026-12-08T10:01:00.000Z'
+  });
 
   const comparison = history.getComparison('CP1-00000002');
 
