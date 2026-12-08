@@ -50,6 +50,8 @@ const requiredFiles = [
   'src/scenes/HowToPlayScene.js',
   'src/scenes/FriendDuelBriefingScene.js',
   'src/scenes/ShareChallengeScene.js',
+  'src/scenes/SettingsScene.js',
+  'src/systems/SettingsManager.js',
   'src/scenes/GameScene.js',
   'src/scenes/PauseScene.js',
   'src/scenes/ResultsScene.js',
@@ -66,7 +68,8 @@ const requiredFiles = [
   'test/friend-duel-runtime.test.js',
   'test/challenge-sharing.test.js',
   'test/audio-manager.test.js',
-  'test/visual-effects-audio.test.js'
+  'test/visual-effects-audio.test.js',
+  'test/settings-system.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -147,10 +150,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.8'
+    packageJson.version !== '0.7.9'
   ) {
     failures.push(
-      'package.json version must be 0.7.8.'
+      'package.json version must be 0.7.9.'
     );
   }
 
@@ -217,7 +220,10 @@ if (
 }
 
 checkFile('src/main.js', [
-  "version: '0.7.8'",
+  "version: '0.7.9'",
+  'SettingsManager',
+  'settingsManager',
+  'settings: settingsManager.values',
   'ChallengeManager',
   'ChallengeHistory',
   'AudioManager',
@@ -237,7 +243,8 @@ checkFile(
     "stats: 'StatsScene'",
     "howToPlay: 'HowToPlayScene'",
     "friendDuelBriefing: 'FriendDuelBriefingScene'",
-    "share: 'ShareChallengeScene'"
+    "share: 'ShareChallengeScene'",
+    "settings: 'SettingsScene'"
   ]
 );
 
@@ -248,7 +255,8 @@ checkFile(
     'StatsScene',
     'HowToPlayScene',
     'FriendDuelBriefingScene',
-    'ShareChallengeScene'
+    'ShareChallengeScene',
+    'SettingsScene'
   ]
 );
 
@@ -508,6 +516,7 @@ checkFile('src/ui/effects.js', [
   'export function prefersReducedMotion',
   'export function screenShakeAllowed',
   'export function particlesAllowed',
+  'export function graphicsQualityLevel',
   'export function createScanlines',
   'export function createVignette',
   'export function triggerGlitch',
@@ -563,6 +572,8 @@ checkFile(
     'SCENE_KEYS.howToPlay',
     'SCENE_KEYS.friendDuelBriefing',
     'SCENE_KEYS.share',
+    'SCENE_KEYS.settings',
+    "label: 'SETTINGS',"
     'SHARE CHALLENGE LINK',
     'getFriendDuelEntry',
     'challengeSummary.status',
@@ -577,6 +588,19 @@ checkFile(
     'particlesAllowed()'
   ]
 );
+
+
+checkFile('src/systems/SettingsManager.js', [
+  'SETTINGS_STORAGE_KEY', 'chaos-protocol-settings-v1', 'SETTINGS_VERSION',
+  'GRAPHICS_QUALITY', 'export function normaliseSettings', 'export class SettingsManager',
+  'screenShake', 'reducedMotion', 'particles', 'graphicsQuality', 'toggle', 'reset'
+]);
+
+checkFile('src/scenes/SettingsScene.js', [
+  'SCENE_KEYS.settings', 'MUSIC VOLUME', 'SOUND EFFECTS', 'SCREEN SHAKE',
+  'REDUCED MOTION', 'PARTICLE EFFECTS', 'GRAPHICS QUALITY', 'TOGGLE FULLSCREEN',
+  'RESET ALL PROGRESS', 'this.settingsManager', 'toggleFullscreen', 'KeyCodes.ESC'
+]);
 
 const mutationDirectory =
   path.join(
@@ -748,7 +772,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 9B check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 9C check failed:\n'
   );
 
   for (
@@ -764,5 +788,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 9B check passed. Audio cues, ambience and the glitch overlay are wired into every scene.'
+  'CHAOS PROTOCOL Milestone 9C check passed. The settings scene controls audio, motion, particles, quality, fullscreen and progress reset.'
 );

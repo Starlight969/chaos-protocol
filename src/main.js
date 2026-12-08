@@ -4,12 +4,14 @@ import { AudioManager } from './systems/AudioManager.js';
 import { ChallengeHistory } from './systems/ChallengeHistory.js';
 import { ChallengeManager } from './systems/ChallengeManager.js';
 import { RuntimeState } from './systems/RuntimeState.js';
+import { SettingsManager } from './systems/SettingsManager.js';
 import './styles/main.css';
 
 const runtime = new RuntimeState();
 const challengeManager = new ChallengeManager();
 const challengeHistory = new ChallengeHistory();
 const audio = new AudioManager();
+const settingsManager = new SettingsManager();
 const challengeLoadResult = challengeManager.loadFromLocation();
 
 window.CHAOS_PROTOCOL = {
@@ -19,8 +21,10 @@ window.CHAOS_PROTOCOL = {
   challengeHistory,
   challengeLoadResult,
   audio,
+  settingsManager,
+  settings: settingsManager.values,
   lastRun: null,
-  version: '0.7.8'
+  version: '0.7.9'
 };
 
 const game = new Phaser.Game(gameConfig);

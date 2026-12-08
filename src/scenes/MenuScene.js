@@ -423,28 +423,37 @@ export class MenuScene extends Phaser.Scene {
         )
     });
 
-    createButton(this, {
-      x: 282,
+createButton(this, {
+      x: 205,
       y: 676,
-      width: 404,
+      width: 250,
       height: 40,
       label: 'ACHIEVEMENTS / COLLECTION',
       accent: COLOURS.warning,
       onClick: () =>
-        this.scene.start(
-          SCENE_KEYS.achievements
-        )
+        this.scene.start(SCENE_KEYS.achievements)
     });
 
     createButton(this, {
-      x: 678,
+      x: 480,
       y: 676,
-      width: 404,
+      width: 250,
       height: 40,
       label: 'SHARE CHALLENGE LINK',
       accent: COLOURS.cyan,
       onClick: () =>
         this.scene.start(SCENE_KEYS.share)
+    });
+
+    createButton(this, {
+      x: 755,
+      y: 676,
+      width: 250,
+      height: 40,
+      label: 'SETTINGS',
+      accent: COLOURS.success,
+      onClick: () =>
+        this.scene.start(SCENE_KEYS.settings)
     });
   }
 }

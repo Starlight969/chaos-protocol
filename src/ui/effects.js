@@ -37,6 +37,11 @@ export function particlesAllowed(scope = globalThis) {
   return !prefersReducedMotion(scope);
 }
 
+export function graphicsQualityLevel(scope = globalThis) {
+  const value = scope?.CHAOS_PROTOCOL?.settings?.graphicsQuality;
+  return value === 'low' || value === 'medium' || value === 'high' ? value : 'high';
+}
+
 export function createScanlines(scene, alpha = 0.055) {
   const graphics = scene.add.graphics();
   graphics.fillStyle(0x000000, alpha);
@@ -121,7 +126,10 @@ export function flashTint(scene, colour = COLOURS.danger, duration = 220, alpha 
 }
 
 export function applySceneAtmosphere(scene, options = {}) {
-  const vignette = options.vignette === false ? null : createVignette(scene, options.vignetteAlpha);
-  const scanlines = options.scanlines === false ? null : createScanlines(scene, options.scanlineAlpha);
+  const quality = graphicsQualityLevel();
+  const allowVignette = options.vignette !== false && quality === 'high';
+  const allowScanlines = options.scanlines !== false && quality !== 'low';
+  const vignette = allowVignette ? createVignette(scene, options.vignetteAlpha) : null;
+  const scanlines = allowScanlines ? createScanlines(scene, options.scanlineAlpha) : null;
   return { vignette, scanlines };
 }
