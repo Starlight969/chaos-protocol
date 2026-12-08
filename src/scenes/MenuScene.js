@@ -71,7 +71,7 @@ function getFriendDuelEntry(challengeSummary) {
 
 export class MenuScene extends Phaser.Scene {
   constructor() {
-    super(SCENE_KEYS.menu);
+    super(SCENE_KEYS.play);
   }
 
   create() {
@@ -86,6 +86,16 @@ export class MenuScene extends Phaser.Scene {
     this.createFloatingParticles();
     this.createTitle();
     this.createModeGrid();
+
+    createButton(this, {
+      x: 112,
+      y: 64,
+      width: 150,
+      height: 48,
+      label: 'HOME',
+      accent: COLOURS.cyan,
+      onClick: () => this.scene.start(SCENE_KEYS.menu)
+    });
 
     applySceneAtmosphere(this);
   }
@@ -138,10 +148,10 @@ export class MenuScene extends Phaser.Scene {
       .text(
         this.scale.width / 2,
         78,
-        'CHAOS PROTOCOL',
+        'SELECT YOUR PROTOCOL',
         {
           fontFamily: 'monospace',
-          fontSize: '46px',
+          fontSize: '34px',
           fontStyle: 'bold',
           color: '#f5f5f7',
           letterSpacing: 3
@@ -153,7 +163,7 @@ export class MenuScene extends Phaser.Scene {
       .text(
         this.scale.width / 2,
         124,
-        'YOU CONTROL THE GAME. THE GAME CONTROLS EVERYTHING ELSE.',
+        'CHOOSE HOW YOU WANT TO SURVIVE THE CHAOS.',
         {
           fontFamily: 'monospace',
           fontSize: '12px',
@@ -167,7 +177,7 @@ export class MenuScene extends Phaser.Scene {
       .text(
         this.scale.width / 2,
         152,
-        'Master the controls. Survive the mutations. Expect nothing.',
+        'Every mode rewrites the rules. Pick your challenge.',
         {
           fontFamily: 'Arial',
           fontSize: '15px',
@@ -379,75 +389,20 @@ export class MenuScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     createButton(this, {
-      x: 165,
-      y: 616,
-      width: 290,
-      height: 52,
-      label: 'QUICK START / 01',
+      x: this.scale.width / 2,
+      y: 650,
+      width: 360,
+      height: 54,
+      label: `QUICK START / LEVEL ${String(unlockedLevel).padStart(2, '0')}`,
       accent: COLOURS.cyan,
       onClick: () =>
         this.scene.start(
           SCENE_KEYS.game,
           {
             modeId: GAME_MODES.classic,
-            levelId: 1
+            levelId: unlockedLevel
           }
         )
-    });
-
-    createButton(this, {
-      x: 480,
-      y: 616,
-      width: 290,
-      height: 52,
-      label: 'HOW TO PLAY',
-      accent: COLOURS.purple,
-      onClick: () =>
-        this.scene.start(SCENE_KEYS.howToPlay)
-    });
-
-    createButton(this, {
-      x: 795,
-      y: 616,
-      width: 290,
-      height: 52,
-      label: 'STATISTICS',
-      accent: COLOURS.success,
-      onClick: () =>
-        this.scene.start(SCENE_KEYS.stats)
-    });
-
-    createButton(this, {
-      x: 165,
-      y: 676,
-      width: 290,
-      height: 48,
-      label: 'ACHIEVEMENTS',
-      accent: COLOURS.warning,
-      onClick: () =>
-        this.scene.start(SCENE_KEYS.achievements)
-    });
-
-    createButton(this, {
-      x: 480,
-      y: 676,
-      width: 290,
-      height: 48,
-      label: 'SHARE CHALLENGE',
-      accent: COLOURS.cyan,
-      onClick: () =>
-        this.scene.start(SCENE_KEYS.share)
-    });
-
-    createButton(this, {
-      x: 795,
-      y: 676,
-      width: 290,
-      height: 48,
-      label: 'SETTINGS',
-      accent: COLOURS.success,
-      onClick: () =>
-        this.scene.start(SCENE_KEYS.settings)
     });
   }
 }

@@ -21,6 +21,7 @@ function exists(relativePath) {
 const SCENES = [
   'BootScene',
   'PreloadScene',
+  'HomeScene',
   'MenuScene',
   'LevelSelectScene',
   'GameScene',
@@ -57,7 +58,8 @@ test('scene keys cover the full navigation set', () => {
   for (const [key, value] of [
     ['boot', 'BootScene'],
     ['preload', 'PreloadScene'],
-    ['menu', 'MenuScene'],
+    ['menu', 'HomeScene'],
+    ['play', 'MenuScene'],
     ['levelSelect', 'LevelSelectScene'],
     ['game', 'GameScene'],
     ['pause', 'PauseScene'],

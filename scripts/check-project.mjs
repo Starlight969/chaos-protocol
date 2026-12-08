@@ -44,6 +44,7 @@ const requiredFiles = [
   'src/chaos/mutations/index.js',
   'src/scenes/BootScene.js',
   'src/scenes/PreloadScene.js',
+  'src/scenes/HomeScene.js',
   'src/scenes/MenuScene.js',
   'src/scenes/LevelSelectScene.js',
   'src/scenes/CustomChaosScene.js',
@@ -595,11 +596,24 @@ checkFile('src/scenes/GameScene.js', [
   'this.updateIdleWatchdog(delta);'
 ]);
 
+checkFile('src/scenes/HomeScene.js', [
+  'super(SCENE_KEYS.menu)',
+  'CONTINUE CAMPAIGN',
+  'NEW RUN',
+  'SCENE_KEYS.play',
+  'SCENE_KEYS.settings',
+  'SCENE_KEYS.stats',
+  'SCENE_KEYS.achievements',
+  'SCENE_KEYS.howToPlay',
+  'SCENE_KEYS.share',
+  'VIBECODED BY SHUBHAM'
+]);
+
 checkFile('src/scenes/MenuScene.js', [
-  'width: 290,',
-  "label: 'ACHIEVEMENTS'",
-  "label: 'SHARE CHALLENGE'",
-  'CAMPAIGN'
+  'super(SCENE_KEYS.play)',
+  'SCENE_KEYS.levelSelect',
+  'SCENE_KEYS.customChaos',
+  'QUICK START / LEVEL'
 ]);
 
 checkFile('src/scenes/BootScene.js', [

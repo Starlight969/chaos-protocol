@@ -5,6 +5,7 @@ import {
 } from './config/constants.js';
 import { BootScene } from './scenes/BootScene.js';
 import { PreloadScene } from './scenes/PreloadScene.js';
+import { HomeScene } from './scenes/HomeScene.js';
 import { MenuScene } from './scenes/MenuScene.js';
 import { LevelSelectScene } from './scenes/LevelSelectScene.js';
 import { CustomChaosScene } from './scenes/CustomChaosScene.js';
@@ -28,6 +29,7 @@ export const gameConfig = {
   scene: [
     BootScene,
     PreloadScene,
+    HomeScene,
     MenuScene,
     LevelSelectScene,
     CustomChaosScene,

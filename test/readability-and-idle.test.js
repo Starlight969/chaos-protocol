@@ -23,13 +23,15 @@ test('shared UI factory provides extra room for enlarged text', () => {
   }
 });
 
-test('menu bottom controls and stat rows fit enlarged typography', () => {
-  const source = read('src/scenes/MenuScene.js');
-  for (const marker of ['x: 165,', 'x: 480,', 'x: 795,', 'width: 290,', 'height: 52,', 'height: 48,', "label: 'ACHIEVEMENTS'", "label: 'SHARE CHALLENGE'", '        528,', '        552,', '        576,', '/   BEST']) {
-    assert.ok(source.includes(marker), marker);
+test('home screen separates campaign continuation, new runs and utility screens', () => {
+  const home = read('src/scenes/HomeScene.js');
+  const modes = read('src/scenes/MenuScene.js');
+  for (const marker of ['CONTINUE CAMPAIGN', 'NEW RUN', 'RESUME AT LEVEL', 'SCENE_KEYS.settings', 'SCENE_KEYS.stats', 'SCENE_KEYS.achievements', 'SCENE_KEYS.howToPlay', 'SCENE_KEYS.share', 'VIBECODED BY SHUBHAM']) {
+    assert.ok(home.includes(marker), marker);
   }
-  assert.equal(source.includes('ACHIEVEMENTS / COLLECTION'), false);
-  assert.equal(source.includes('SHARE CHALLENGE LINK'), false);
+  assert.ok(home.includes('SCENE_KEYS.play'));
+  assert.ok(modes.includes('QUICK START / LEVEL'));
+  assert.ok(modes.includes('getFriendDuelEntry'));
 });
 
 test('gameplay idle watchdog warns, resets on movement and ends prolonged inactivity', () => {

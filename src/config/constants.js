@@ -41,7 +41,8 @@ export const COLOUR_STRINGS = Object.freeze({
 export const SCENE_KEYS = Object.freeze({
   boot: 'BootScene',
   preload: 'PreloadScene',
-  menu: 'MenuScene',
+  menu: 'HomeScene',
+  play: 'MenuScene',
   levelSelect: 'LevelSelectScene',
   customChaos: 'CustomChaosScene',
   achievements: 'AchievementsScene',
