@@ -17,6 +17,8 @@ import {
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
+import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 const gradeColours = Object.freeze({
   S: '#fbbf24',
@@ -107,6 +109,8 @@ export class ResultsScene extends Phaser.Scene {
       level,
       nextLevel
     );
+
+    applySceneAtmosphere(this);
   }
 
   createHeader(level) {
@@ -277,6 +281,8 @@ export class ResultsScene extends Phaser.Scene {
     if (!newlyUnlocked.length) {
       return;
     }
+
+    playCue(SOUND_IDS.achievement);
 
     const bannerHeight =
       34 + newlyUnlocked.length * 20;
