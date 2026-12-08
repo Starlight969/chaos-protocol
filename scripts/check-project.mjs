@@ -583,7 +583,7 @@ checkFile('src/ui/textScale.js', [
 checkFile('test/readability-and-idle.test.js', [
   'shared text scaler installs before Phaser creates its first scene',
   'shared UI factory provides extra room for enlarged text',
-  'menu bottom controls and stat rows fit enlarged typography',
+  'home screen separates campaign continuation, new runs and utility screens',
   'gameplay idle watchdog warns, resets on movement and ends prolonged inactivity'
 ]);
 
