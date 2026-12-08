@@ -8,7 +8,6 @@ import {
   SCENE_KEYS
 } from '../config/constants.js';
 import { ChaosEngine } from '../chaos/ChaosEngine.js';
-import { compareReplayAgainstLiveLog } from '../dev/verifyChallengeDeterminism.js';
 import { ArenaManager } from '../gameplay/ArenaManager.js';
 import { InputManager } from '../gameplay/InputManager.js';
 import { ObstacleManager } from '../gameplay/ObstacleManager.js';
@@ -1245,62 +1244,44 @@ export class GameScene extends Phaser.Scene {
       grade: breakdown.grade,
       scoreBreakdown: breakdown,
       survivalMs: this.elapsedMs,
-      targetDurationSeconds:
-        this.roundDurationSeconds,
+      targetDurationSeconds: this.roundDurationSeconds,
+      difficulty: this.runConfig.difficulty,
       collisions: this.collisions,
-      mutationsSurvived:
-        this.mutationsSurvived,
-      activatedMutationIds: [
-        ...this.activatedMutationIds
-      ],
-      activatedMutationLog: [
-        ...this.activatedMutationLog
-      ],
-      integrity:
-        this.player?.integrity ?? 0,
-      endlessPhase:
-        this.endlessPhase,
-      friendChallenge:
-        this.runConfig
-          .friendChallenge ?? null,
-      restartData:
-        this.restartData,
+      mutationsSurvived: this.mutationsSurvived,
+      activatedMutationIds: [...this.activatedMutationIds],
+      activatedMutationLog: [...this.activatedMutationLog],
+      mutationPool: this.runConfig.allowedMutationIds,
+      customConfig: this.runConfig.customConfig ?? null,
+      integrity: this.player?.integrity ?? 0,
+      endlessPhase: this.endlessPhase,
+      friendChallenge: this.runConfig.friendChallenge ?? null,
+      restartData: this.restartData,
       newBest:
-        breakdown.finalScore >
-          previousBest.score ||
-        this.elapsedMs >
-          previousBest.survivalMs
+        breakdown.finalScore > previousBest.score ||
+        this.elapsedMs > previousBest.survivalMs
     };
+
+    runtime?.recordRun(result);
+
+    result.achievementResult = runtime?.lastAchievementResult ?? null;
 
     if (window.CHAOS_PROTOCOL) {
       window.CHAOS_PROTOCOL.lastRun = result;
     }
 
-    if (
-      typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).has('debugDeterminism')
-    ) {
-      const challenge = this.runConfig.friendChallenge ?? {
-        seed: this.runConfig.seed,
-        difficulty: this.runConfig.difficulty,
-        durationSeconds: this.roundDurationSeconds ?? this.elapsedMs / 1000,
-        allowedMutationIds: this.runConfig.allowedMutationIds,
-        maxActiveMutations: this.runConfig.maxActiveMutations,
-        mutationIntervalMinMs: this.runConfig.mutationIntervalMinMs,
-        mutationIntervalMaxMs: this.runConfig.mutationIntervalMaxMs
-      };
-      const report = window.CHAOS_PROTOCOL?.verifyDeterminism(challenge);
-      console.info('[determinism-check]', {
-        ...report,
-        liveLogComparison: compareReplayAgainstLiveLog(challenge, result.activatedMutationLog)
-      });
+    if (result.friendChallenge) {
+      window.CHAOS_PROTOCOL?.challengeHistory?.recordAttempt(
+        result.friendChallenge.challengeId,
+        {
+          score: result.score,
+          survivalMs: result.survivalMs,
+          collisions: result.collisions,
+          mutationsSurvived: result.mutationsSurvived,
+          grade: result.grade,
+          completed: result.completed
+        }
+      );
     }
-
-    runtime?.recordRun(result);
-
-    result.achievementResult =
-      runtime?.lastAchievementResult ??
-      null;
 
     this.time.delayedCall(
       220,
