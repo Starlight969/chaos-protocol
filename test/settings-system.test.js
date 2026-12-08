@@ -206,7 +206,7 @@ test('the settings scene wires every advertised control', () => {
 test('the settings scene is registered and reachable', () => {
   const constants = read('src/config/constants.js');
   const config = read('src/gameConfig.js');
-  const menu = read('src/scenes/MenuScene.js');
+  const menu = read('src/scenes/HomeScene.js');
 
   assert.ok(constants.includes("settings: 'SettingsScene'"));
   assert.ok(config.includes('SettingsScene'));
