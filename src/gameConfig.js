@@ -14,7 +14,6 @@ import { StatsScene } from './scenes/StatsScene.js';
 import { HowToPlayScene } from './scenes/HowToPlayScene.js';
 import { FriendDuelBriefingScene } from './scenes/FriendDuelBriefingScene.js';
 import { ShareChallengeScene } from './scenes/ShareChallengeScene.js';
-import { CreditsScene } from './scenes/CreditsScene.js';
 import { SettingsScene } from './scenes/SettingsScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { PauseScene } from './scenes/PauseScene.js';

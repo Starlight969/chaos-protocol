@@ -239,14 +239,5 @@ export class HomeScene extends Phaser.Scene {
       onClick: () => this.scene.start(SCENE_KEYS.share)
     });
 
-    createButton(this, {
-      x: 710,
-      y: 600,
-      width: 340,
-      height: 48,
-      label: 'CREDITS',
-      accent: COLOURS.purple,
-      onClick: () => this.scene.start(SCENE_KEYS.credits)
-    });
   }
 }

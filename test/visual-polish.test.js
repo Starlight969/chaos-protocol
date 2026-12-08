@@ -8,6 +8,8 @@ test('game shell fills the viewport and exposes browser fullscreen controls', ()
   const html = read('index.html'), css = read('src/styles/main.css'), config = read('src/gameConfig.js');
   assert.ok(html.includes('id="fullscreen-toggle"'));
   assert.ok(html.includes('requestFullscreen') && html.includes('exitFullscreen'));
+  assert.ok(html.includes('vibecoded by Shubham'));
+  assert.ok(css.includes('.brand-footer') && css.includes('text-align: center;'));
   assert.ok(html.includes('src="./src/main.js"'));
   assert.ok(css.includes('position: fixed;') && css.includes('inset: 0;'));
   assert.equal(css.includes('max-height: calc(100vh - 150px)'), false);

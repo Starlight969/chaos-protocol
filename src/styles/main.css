@@ -128,6 +128,21 @@ body::before {
   outline-offset: 3px;
 }
 
+.brand-footer {
+  position: absolute;
+  bottom: 10px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  text-align: center;
+  z-index: 3;
+  pointer-events: none;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  opacity: 0.68;
+}
+
 #app:fullscreen,
 #app:-webkit-full-screen {
   width: 100vw;
@@ -136,6 +151,7 @@ body::before {
 
 @media (max-width: 860px) {
   .brand-tag { display: none; }
+  .brand-footer { bottom: 8px; font-size: 9px; letter-spacing: 0.1em; }
   .brand-mark { font-size: 14px; }
   #fullscreen-toggle { top: 10px; right: 10px; padding: 6px 9px; }
 }

@@ -45,7 +45,6 @@ const requiredFiles = [
   'src/scenes/BootScene.js',
   'src/scenes/PreloadScene.js',
   'src/scenes/HomeScene.js',
-  'src/scenes/CreditsScene.js',
   'src/scenes/MenuScene.js',
   'src/scenes/LevelSelectScene.js',
   'src/scenes/CustomChaosScene.js',
@@ -606,8 +605,7 @@ checkFile('src/scenes/HomeScene.js', [
   'SCENE_KEYS.stats',
   'SCENE_KEYS.achievements',
   'SCENE_KEYS.howToPlay',
-  'SCENE_KEYS.share',
-  'SCENE_KEYS.credits'
+  'SCENE_KEYS.share'
 ]);
 
 checkFile('src/scenes/MenuScene.js', [
@@ -661,7 +659,6 @@ checkFile(
     'SCENE_KEYS.share',
     'CONTINUE CAMPAIGN',
     'NEW RUN',
-    'SCENE_KEYS.credits',
     'attachAudioUnlock(this)',
     'AMBIENCE_TRACKS.menu',
     'applySceneAtmosphere',
