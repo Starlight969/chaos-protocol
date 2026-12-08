@@ -573,7 +573,7 @@ checkFile(
     'SCENE_KEYS.friendDuelBriefing',
     'SCENE_KEYS.share',
     'SCENE_KEYS.settings',
-    "label: 'SETTINGS',"
+    "label: 'SETTINGS',",
     'SHARE CHALLENGE LINK',
     'getFriendDuelEntry',
     'challengeSummary.status',
