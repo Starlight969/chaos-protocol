@@ -69,7 +69,8 @@ const requiredFiles = [
   'test/challenge-sharing.test.js',
   'test/audio-manager.test.js',
   'test/visual-effects-audio.test.js',
-  'test/settings-system.test.js'
+  'test/settings-system.test.js',
+  'test/mutation-lifecycle.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -150,10 +151,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.9'
+    packageJson.version !== '0.8.0'
   ) {
     failures.push(
-      'package.json version must be 0.7.9.'
+      'package.json version must be 0.8.0.'
     );
   }
 
@@ -220,7 +221,7 @@ if (
 }
 
 checkFile('src/main.js', [
-  "version: '0.7.9'",
+  "version: '0.8.0'",
   'SettingsManager',
   'settingsManager',
   'settings: settingsManager.values',
@@ -602,6 +603,29 @@ checkFile('src/scenes/SettingsScene.js', [
   'RESET ALL PROGRESS', 'this.settingsManager', 'toggleFullscreen', 'KeyCodes.ESC'
 ]);
 
+checkFile('test/mutation-lifecycle.test.js', [
+  'all 50 mutation definitions expose a real lifecycle contract',
+  'representative high-risk mutations activate and deactivate without leaking core state',
+  'movement and physics mutation cleanup restores player and input defaults',
+  'ChaosEngine.stop removes pending events, active mutation events and scheduler history',
+  'pause and resume propagate to pending and active mutation events',
+  'failed mutation activation cleans events and never enters the active set',
+  'allowed mutation id validation catches bad custom pools before gameplay starts',
+  'destroy delegates to stop so scene shutdown has one cleanup path',
+  'GameScene shutdown keeps explicit cleanup calls',
+  'mutation source files do not use forbidden browser timers'
+]);
+
+checkFile('src/chaos/ChaosEngine.js', [
+  'clearPendingEvents()',
+  'deactivateAll()',
+  'cleanupStateEvents(state)',
+  'destroy()',
+  'this.stop()',
+  'trackEvent(event, state = null)',
+  'validateAllowedMutationIds'
+]);
+
 const mutationDirectory =
   path.join(
     root,
@@ -772,7 +796,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 9C check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 10A check failed:\n'
   );
 
   for (
@@ -788,5 +812,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 9C check passed. The settings scene controls audio, motion, particles, quality, fullscreen and progress reset.'
+  'CHAOS PROTOCOL Milestone 10A check passed. Mutation lifecycle, cleanup and scene shutdown tests are release-ready.'
 );

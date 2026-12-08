@@ -17,12 +17,12 @@ export const ruleDebt = {
     const gameScene = context.scene;
 
     if (gameScene?.score !== undefined) {
-      state.originalHandleCollision = gameScene.handlePlayerHazardCollision?.bind(gameScene);
+      state.originalHandleCollision = gameScene.handlePlayerHazardCollision;
 
       gameScene.handlePlayerHazardCollision = (hazard) => {
         if (state.originalHandleCollision) {
           const scoreBefore = gameScene.score;
-          state.originalHandleCollision(hazard);
+          state.originalHandleCollision.call(gameScene, hazard);
           const delta = scoreBefore - gameScene.score;
 
           if (delta > 0) {
