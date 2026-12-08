@@ -258,7 +258,7 @@ test('game scene accepts friend duel only with a loaded challenge', () => {
     ]
   ) {
     assert.ok(
-      normalizedSource.includes(marker),
+      source.includes(marker),
       `Missing ${marker}`
     );
   }
@@ -291,7 +291,7 @@ test('friend duel applies challenge runtime parameters', () => {
     ]
   ) {
     assert.ok(
-      source.includes(marker),
+      normalizedSource.includes(marker),
       `Missing ${marker}`
     );
   }
