@@ -5,11 +5,13 @@ import test from 'node:test';
 const read = (file) => fs.readFileSync(path.join(process.cwd(), file), 'utf8');
 
 test('game shell fills the viewport and exposes browser fullscreen controls', () => {
-  const html = read('index.html'), css = read('src/styles/main.css'), config = read('src/gameConfig.js');
+  const html = read('index.html'), css = read('src/styles/main.css'), config = read('src/gameConfig.js'), home = read('src/scenes/HomeScene.js');
   assert.ok(html.includes('id="fullscreen-toggle"'));
   assert.ok(html.includes('requestFullscreen') && html.includes('exitFullscreen'));
-  assert.ok(html.includes('vibecoded by Shubham'));
-  assert.ok(css.includes('.brand-footer') && css.includes('text-align: center;'));
+  assert.ok(home.includes('VIBECODED BY SHUBHAM'));
+  assert.ok(home.includes('this.add.text(480, 684'));
+  assert.equal(html.includes('brand-footer'), false);
+  assert.equal(css.includes('.brand-footer'), false);
   assert.ok(html.includes('src="./src/main.js"'));
   assert.ok(css.includes('position: fixed;') && css.includes('inset: 0;'));
   assert.equal(css.includes('max-height: calc(100vh - 150px)'), false);

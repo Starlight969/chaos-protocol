@@ -135,6 +135,13 @@ export class HomeScene extends Phaser.Scene {
       color: '#22d3ee'
     });
 
+    this.add.text(480, 684, 'VIBECODED BY SHUBHAM', {
+      fontFamily: 'monospace',
+      fontSize: '8px',
+      color: '#85869a',
+      letterSpacing: 2,
+      alpha: 0.68
+    }).setOrigin(0.5);
   }
 
   createNavigation() {
