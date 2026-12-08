@@ -25,6 +25,8 @@ const requiredFiles = [
   'src/systems/ChallengeManager.js',
   'src/systems/ChallengeHistory.js',
   'src/systems/AudioManager.js',
+  'src/systems/audioBridge.js',
+  'src/ui/effects.js',
   'src/systems/ChallengeFactory.js',
   'src/ui/clipboard.js',
   'src/ui/uiFactory.js',
@@ -63,7 +65,8 @@ const requiredFiles = [
   'test/challenge-manager.test.js',
   'test/friend-duel-runtime.test.js',
   'test/challenge-sharing.test.js',
-  'test/audio-manager.test.js'
+  'test/audio-manager.test.js',
+  'test/visual-effects-audio.test.js'
 ];
 
 for (const file of requiredFiles) {
@@ -144,10 +147,10 @@ const packageLock =
 
 if (packageJson) {
   if (
-    packageJson.version !== '0.7.7'
+    packageJson.version !== '0.7.8'
   ) {
     failures.push(
-      'package.json version must be 0.7.7.'
+      'package.json version must be 0.7.8.'
     );
   }
 
@@ -214,7 +217,7 @@ if (
 }
 
 checkFile('src/main.js', [
-  "version: '0.7.7'",
+  "version: '0.7.8'",
   'ChallengeManager',
   'ChallengeHistory',
   'AudioManager',
@@ -372,7 +375,15 @@ checkFile(
     'challengeHistory?.recordAttempt',
     'mutationPool:',
     'customConfig:',
-    'difficulty: this.runConfig.difficulty'
+    'difficulty: this.runConfig.difficulty',
+    'AMBIENCE_TRACKS.gameplay',
+    'SOUND_IDS.mutationActivate',
+    'SOUND_IDS.collision',
+    'SOUND_IDS.countdownGo',
+    'triggerGlitch(this',
+    'flashTint(this',
+    'stopAmbience()',
+    'applySceneAtmosphere(this'
   ]
 );
 
@@ -385,7 +396,9 @@ checkFile(
     'scoreBreakdown',
     'SCORE COMPOSITION',
     'ACHIEVEMENT UNLOCKED',
-    'gradeColours'
+    'gradeColours',
+    'SOUND_IDS.achievement',
+    'applySceneAtmosphere(this)'
   ]
 );
 
@@ -479,6 +492,41 @@ checkFile('src/scenes/ShareChallengeScene.js', [
   'KeyCodes.ESC'
 ]);
 
+checkFile('src/systems/audioBridge.js', [
+  'export function getAudio',
+  'export function playCue',
+  'export function playAmbience',
+  'export function stopAmbience',
+  'export function unlockAudio',
+  'export function attachAudioUnlock',
+  'AMBIENCE_TRACKS',
+  'SOUND_IDS'
+]);
+
+checkFile('src/ui/effects.js', [
+  "import Phaser from 'phaser'",
+  'export function prefersReducedMotion',
+  'export function screenShakeAllowed',
+  'export function particlesAllowed',
+  'export function createScanlines',
+  'export function createVignette',
+  'export function triggerGlitch',
+  'export function flashTint',
+  'export function applySceneAtmosphere',
+  'GLITCH_INTENSITY',
+  'SCANLINE_DEPTH'
+]);
+
+checkFile('src/ui/uiFactory.js', [
+  'audioBridge.js',
+  'SOUND_IDS.uiMove',
+  'SOUND_IDS.uiSelect'
+]);
+
+checkFile('src/scenes/BootScene.js', [
+  'attachAudioUnlock(this)'
+]);
+
 checkFile('src/systems/AudioManager.js', [
   'AUDIO_SETTINGS_STORAGE_KEY',
   'chaos-protocol-audio-settings-v1',
@@ -522,7 +570,11 @@ checkFile(
     'FRIEND DUEL / INVALID LINK',
     'getAchievementSummary',
     'getProgressionSummary',
-    'CAMPAIGN'
+    'CAMPAIGN',
+    'attachAudioUnlock(this)',
+    'AMBIENCE_TRACKS.menu',
+    'applySceneAtmosphere',
+    'particlesAllowed()'
   ]
 );
 
@@ -696,7 +748,7 @@ for (
 
 if (failures.length > 0) {
   console.error(
-    '\nCHAOS PROTOCOL Milestone 9A check failed:\n'
+    '\nCHAOS PROTOCOL Milestone 9B check failed:\n'
   );
 
   for (
@@ -712,5 +764,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  'CHAOS PROTOCOL Milestone 9A check passed. Generated Web Audio cues and ambience are available and persisted.'
+  'CHAOS PROTOCOL Milestone 9B check passed. Audio cues, ambience and the glitch overlay are wired into every scene.'
 );
