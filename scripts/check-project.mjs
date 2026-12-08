@@ -566,9 +566,9 @@ checkFile('src/ui/uiFactory.js', [
   'height = 64',
   'description ? -12 : 0',
   'y + 17, description',
-  'scene.add.text(48, 28, eyebrow)',
-  'scene.add.text(48, 54, title)',
-  'scene.add.text(48, 114, subtitle)'
+  'scene.add.text(48, 28, eyebrow, {',
+  'scene.add.text(48, 54, title, {',
+  'scene.add.text(48, 114, subtitle, {'
 ]);
 
 checkFile('src/ui/textScale.js', [
@@ -644,7 +644,7 @@ checkFile(
     'SCENE_KEYS.share',
     'SCENE_KEYS.settings',
     "label: 'SETTINGS',",
-    'SHARE CHALLENGE LINK',
+    'SHARE CHALLENGE',
     'getFriendDuelEntry',
     'challengeSummary.status',
     'FRIEND DUEL / READY',
