@@ -252,8 +252,8 @@ test('graphics quality controls the number of atmosphere overlays', async () => 
     assert.equal(created.length, 0);
     globalThis.CHAOS_PROTOCOL.settings.graphicsQuality = 'medium';
     const medium = effects.applySceneAtmosphere(scene);
-    assert.equal(medium.vignette, null);
-    assert.ok(medium.scanlines);
+    assert.ok(medium.vignette);
+    assert.equal(medium.scanlines, null);
     assert.equal(created.length, 1);
     globalThis.CHAOS_PROTOCOL.settings.graphicsQuality = 'high';
     const high = effects.applySceneAtmosphere(scene);

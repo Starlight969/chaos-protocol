@@ -127,8 +127,8 @@ export function flashTint(scene, colour = COLOURS.danger, duration = 220, alpha 
 
 export function applySceneAtmosphere(scene, options = {}) {
   const quality = graphicsQualityLevel();
-  const allowVignette = options.vignette !== false && quality === 'high';
-  const allowScanlines = options.scanlines !== false && quality !== 'low';
+  const allowVignette = options.vignette !== false && quality !== 'low';
+  const allowScanlines = options.scanlines !== false && quality === 'high';
   const vignette = allowVignette ? createVignette(scene, options.vignetteAlpha) : null;
   const scanlines = allowScanlines ? createScanlines(scene, options.scanlineAlpha) : null;
   return { vignette, scanlines };
