@@ -272,7 +272,7 @@ test('friend duel applies challenge runtime parameters', () => {
   for (
     const marker of [
       'seed: challenge.seed',
-      'difficulty: challenge.difficulty',
+      /difficulty:\s*challenge\.difficulty/,
       'allowedMutationIds:',
       'challenge.mutationSequence.pool',
       'mutationIntervalMinMs:',
