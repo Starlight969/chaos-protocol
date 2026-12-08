@@ -108,7 +108,7 @@ test('main wires the challenge manager before Phaser starts', () => {
   );
 
   assert.ok(
-    source.includes("version: '0.7.6'")
+    source.includes("version: '0.7.7'")
   );
 });
 
