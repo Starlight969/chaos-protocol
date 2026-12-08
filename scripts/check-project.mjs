@@ -607,7 +607,7 @@ checkFile('src/scenes/HomeScene.js', [
   'SCENE_KEYS.achievements',
   'SCENE_KEYS.howToPlay',
   'SCENE_KEYS.share',
-  'VIBECODED BY SHUBHAM'
+  'SCENE_KEYS.credits'
 ]);
 
 checkFile('src/scenes/MenuScene.js', [
