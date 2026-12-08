@@ -502,6 +502,23 @@ test('custom weights are normalised to total one', async () => {
   );
 });
 
+test('null custom weights fall back to specification weights', async () => {
+  const {
+    ScoreManager,
+    SCORE_WEIGHTS
+  } = await loadScoreManager();
+
+  const manager =
+    new ScoreManager({
+      weights: null
+    });
+
+  assert.deepEqual(
+    manager.weights,
+    SCORE_WEIGHTS
+  );
+});
+
 test('zero custom weights fall back to specification weights', async () => {
   const {
     ScoreManager,

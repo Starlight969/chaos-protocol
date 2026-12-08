@@ -86,21 +86,22 @@ function normaliseInteger(
 }
 
 function normaliseWeights(weights = {}) {
+  const safeWeights = weights ?? {};
   const requested = {
     survival: normalisePositive(
-      weights.survival,
+      safeWeights.survival,
       DEFAULT_WEIGHTS.survival
     ),
     accuracy: normalisePositive(
-      weights.accuracy,
+      safeWeights.accuracy,
       DEFAULT_WEIGHTS.accuracy
     ),
     obstacles: normalisePositive(
-      weights.obstacles,
+      safeWeights.obstacles,
       DEFAULT_WEIGHTS.obstacles
     ),
     adaptation: normalisePositive(
-      weights.adaptation,
+      safeWeights.adaptation,
       DEFAULT_WEIGHTS.adaptation
     )
   };
@@ -589,19 +590,19 @@ export class ScoreManager {
 
     const weightedSurvival =
       survivalRaw *
-      this.weights.survival;
+      this.safeWeights.survival;
 
     const weightedAccuracy =
       accuracyRaw *
-      this.weights.accuracy;
+      this.safeWeights.accuracy;
 
     const weightedObstacles =
       obstacleRaw *
-      this.weights.obstacles;
+      this.safeWeights.obstacles;
 
     const weightedAdaptation =
       adaptationRaw *
-      this.weights.adaptation;
+      this.safeWeights.adaptation;
 
     const subtotal =
       weightedSurvival +
@@ -623,13 +624,13 @@ export class ScoreManager {
 
     const overallPerformance =
       survivalPerformance *
-        this.weights.survival +
+        this.safeWeights.survival +
       accuracyPerformance *
-        this.weights.accuracy +
+        this.safeWeights.accuracy +
       obstaclePerformance *
-        this.weights.obstacles +
+        this.safeWeights.obstacles +
       adaptationPerformance *
-        this.weights.adaptation;
+        this.safeWeights.adaptation;
 
     return {
       finalScore,
