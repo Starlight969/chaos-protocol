@@ -197,6 +197,10 @@ export class SettingsScene extends Phaser.Scene {
 
     const fill = this.add.rectangle(left, y, width * ratio, 6, accent, 1).setOrigin(0, 0.5);
 
+    const track = this.add
+      .rectangle(x, y, width, 22, COLOURS.background, 0.01)
+      .setInteractive({ useHandCursor: true });
+
     const knob = this.add
       .circle(left + width * ratio, y, 10, COLOURS.panel, 1)
       .setStrokeStyle(2, accent, 1)
@@ -212,11 +216,6 @@ export class SettingsScene extends Phaser.Scene {
     };
 
     knob.on('drag', (pointer, dragX) => apply((dragX - left) / width));
-
-    const track = this.add
-      .rectangle(x, y, width, 22, COLOURS.background, 0.01)
-      .setInteractive({ useHandCursor: true });
-
     track.on('pointerdown', (pointer) => apply((pointer.x - left) / width));
 
     return { apply };
