@@ -23,7 +23,8 @@ const requiredFiles = [
   'src/systems/ScoreManager.js',
   'src/systems/AchievementManager.js',
   'src/systems/ChallengeManager.js',
-  'src/systems/ChallengeHistory.js',\n  'src/systems/AudioManager.js',
+  'src/systems/ChallengeHistory.js',
+  'src/systems/AudioManager.js',
   'src/systems/ChallengeFactory.js',
   'src/ui/clipboard.js',
   'src/ui/uiFactory.js',
@@ -475,6 +476,24 @@ checkFile('src/scenes/ShareChallengeScene.js', [
   'COPY LINK',
   'PLAY THIS DUEL',
   'KeyCodes.ESC'
+]);
+
+checkFile('src/systems/AudioManager.js', [
+  'AUDIO_SETTINGS_STORAGE_KEY',
+  'chaos-protocol-audio-settings-v1',
+  'AMBIENCE_TRACKS',
+  'SOUND_DEFINITIONS',
+  'AMBIENCE_DEFINITIONS',
+  'export class AudioManager',
+  'ensureContext',
+  'unlock',
+  'playSound',
+  'startAmbience',
+  'stopAmbience',
+  'setMusicVolume',
+  'setSfxVolume',
+  'toggleMute',
+  'destroy'
 ]);
 
 checkFile(
