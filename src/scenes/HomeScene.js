@@ -2,10 +2,16 @@ import Phaser from 'phaser';
 import { COLOURS, SCENE_KEYS, MAX_CLASSIC_LEVEL } from '../config/constants.js';
 import { GAME_MODES } from '../modes/GameModeConfig.js';
 import {
+  animateEntrance,
+  bindClickRipple,
+  createAnimatedBar,
   createButton,
+  createCursorHalo,
   createGridBackground,
+  createSceneFadeIn,
   formatLevelId,
-  formatScore
+  formatScore,
+  pulseButton
 } from '../ui/uiFactory.js';
 import {
   AMBIENCE_TRACKS,
@@ -14,7 +20,10 @@ import {
 } from '../systems/audioBridge.js';
 import {
   applySceneAtmosphere,
-  particlesAllowed
+  createAmbientCornerFrame,
+  graphicsQualityLevel,
+  particlesAllowed,
+  prefersReducedMotion
 } from '../ui/effects.js';
 
 export class HomeScene extends Phaser.Scene {
@@ -24,35 +33,55 @@ export class HomeScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBackgroundColor(COLOURS.background);
+    createSceneFadeIn(this, 200);
     attachAudioUnlock(this);
     playAmbience(AMBIENCE_TRACKS.menu);
     createGridBackground(this, 0.32);
     this.createAmbientParticles();
     this.createHero();
     this.createNavigation();
+    createCursorHalo(this);
+    bindClickRipple(this, COLOURS.cyan);
     applySceneAtmosphere(this);
+    if (graphicsQualityLevel() !== 'low') createAmbientCornerFrame(this);
   }
 
   createAmbientParticles() {
     if (!particlesAllowed()) return;
 
-    for (let index = 0; index < 16; index += 1) {
+    const dots = [];
+    for (let index = 0; index < 18; index += 1) {
       const dot = this.add.circle(
         Phaser.Math.Between(36, this.scale.width - 36),
         Phaser.Math.Between(40, this.scale.height - 40),
         Phaser.Math.Between(1, 3),
         index % 2 === 0 ? COLOURS.cyan : COLOURS.purple,
-        0.3
+        0.34
       );
+      dots.push({ dot, baseX: dot.x, baseY: dot.y, factor: (index % 3) + 1 });
 
       this.tweens.add({
         targets: dot,
-        y: dot.y + Phaser.Math.Between(-18, 18),
+        y: dot.y + Phaser.Math.Between(-20, 20),
         alpha: 0.08,
         duration: Phaser.Math.Between(2200, 4200),
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut'
+      });
+    }
+
+    if (!prefersReducedMotion() && this.input?.on) {
+      const onMove = (pointer) => {
+        const nx = pointer.x / Math.max(1, this.scale.width) - 0.5;
+        const ny = pointer.y / Math.max(1, this.scale.height) - 0.5;
+        for (const item of dots) {
+          item.dot.x = item.baseX + nx * item.factor * 10;
+        }
+      };
+      this.input.on('pointermove', onMove);
+      this.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        this.input?.off?.('pointermove', onMove);
       });
     }
   }
@@ -73,15 +102,15 @@ export class HomeScene extends Phaser.Scene {
     );
     const completedCampaign = progression.completedCount >= MAX_CLASSIC_LEVEL;
 
-    this.add.rectangle(78, 278, 3, 270, COLOURS.cyan, 0.9);
-    this.add.text(112, 172, 'INDEPENDENT RULE-MUTATION ARCADE', {
+    const rail = this.add.rectangle(78, 278, 3, 270, COLOURS.cyan, 0.9);
+    const eyebrow = this.add.text(112, 172, 'INDEPENDENT RULE-MUTATION ARCADE', {
       fontFamily: 'monospace',
       fontSize: '11px',
       color: '#22d3ee',
       letterSpacing: 2
     });
 
-    this.add.text(108, 220, 'CHAOS', {
+    const titleMain = this.add.text(108, 220, 'CHAOS', {
       fontFamily: 'monospace',
       fontSize: '62px',
       fontStyle: 'bold',
@@ -89,7 +118,7 @@ export class HomeScene extends Phaser.Scene {
       letterSpacing: 3
     });
 
-    this.add.text(112, 292, 'PROTOCOL', {
+    const titleSub = this.add.text(112, 292, 'PROTOCOL', {
       fontFamily: 'monospace',
       fontSize: '43px',
       fontStyle: 'bold',
@@ -97,37 +126,49 @@ export class HomeScene extends Phaser.Scene {
       letterSpacing: 2
     });
 
-    this.add.text(116, 360, 'YOU CONTROL THE GAME.\nTHE GAME CONTROLS EVERYTHING ELSE.', {
+    const tagline = this.add.text(116, 360, 'YOU CONTROL THE GAME.\nTHE GAME CONTROLS EVERYTHING ELSE.', {
       fontFamily: 'monospace',
       fontSize: '13px',
       color: '#85869a',
       lineSpacing: 8
     });
 
-    this.add.rectangle(318, 505, 420, 112, COLOURS.backgroundSecondary, 0.88)
-      .setStrokeStyle(1, COLOURS.purple, 0.62);
+    const card = this.add.rectangle(318, 510, 420, 126, COLOURS.backgroundSecondary, 0.9)
+      .setStrokeStyle(1, COLOURS.purple, 0.65);
 
-    this.add.text(126, 466, 'CAMPAIGN STATUS', {
+    const statusEyebrow = this.add.text(126, 462, 'CAMPAIGN STATUS', {
       fontFamily: 'monospace',
       fontSize: '11px',
       color: '#8b5cf6',
       letterSpacing: 2
     });
 
-    this.add.text(126, 500, `LEVEL ${formatLevelId(unlockedLevel)} / ${MAX_CLASSIC_LEVEL}  •  ${progression.completedCount} CLEARED`, {
+    const statusLevel = this.add.text(126, 492, `LEVEL ${formatLevelId(unlockedLevel)} / ${MAX_CLASSIC_LEVEL}  •  ${progression.completedCount} CLEARED`, {
       fontFamily: 'monospace',
-      fontSize: '16px',
+      fontSize: '15px',
       fontStyle: 'bold',
       color: '#f5f5f7'
     });
 
-    this.add.text(126, 534, `RUNS ${progression.runs}   /   BEST ${formatScore(progression.bestScore)} ${progression.bestGrade ?? ''}`, {
+    const progressBar = createAnimatedBar(this, {
+      x: 126,
+      y: 522,
+      width: 382,
+      height: 6,
+      ratio: progression.completedCount / Math.max(1, MAX_CLASSIC_LEVEL),
+      fillColour: completedCampaign ? COLOURS.success : COLOURS.cyan,
+      trackColour: COLOURS.grid,
+      delay: 260,
+      duration: 640
+    });
+
+    const statusRuns = this.add.text(126, 536, `RUNS ${progression.runs}   /   BEST ${formatScore(progression.bestScore)} ${progression.bestGrade ?? ''}`, {
       fontFamily: 'monospace',
       fontSize: '11px',
       color: '#85869a'
     });
 
-    this.add.text(126, 566, completedCampaign
+    const statusHint = this.add.text(126, 558, completedCampaign
       ? 'ALL LEVELS CLEARED / REPLAY ANY LEVEL'
       : 'NEXT OBJECTIVE READY / PROGRESS SAVED LOCALLY', {
       fontFamily: 'monospace',
@@ -141,6 +182,34 @@ export class HomeScene extends Phaser.Scene {
       color: '#85869a',
       letterSpacing: 2
     }).setOrigin(0.5).setAlpha(0.68);
+
+    if (!prefersReducedMotion() && this.tweens) {
+      rail.setScale(1, 0);
+      this.tweens.add({
+        targets: rail,
+        scaleY: 1,
+        duration: 460,
+        ease: 'Cubic.easeOut'
+      });
+
+      this.tweens.add({
+        targets: titleSub,
+        alpha: { from: 0.85, to: 1 },
+        duration: 1800,
+        yoyo: true,
+        repeat: -1,
+        delay: 600,
+        ease: 'Sine.easeInOut'
+      });
+    }
+
+    animateEntrance(this, [
+      eyebrow,
+      titleMain,
+      titleSub,
+      tagline,
+      [card, statusEyebrow, statusLevel, progressBar.track, progressBar.fill, statusRuns, statusHint]
+    ], { offsetX: -14, offsetY: 0, duration: 300, stagger: 55 });
   }
 
   createNavigation() {
@@ -157,17 +226,19 @@ export class HomeScene extends Phaser.Scene {
       ? 'REPLAY CAMPAIGN'
       : 'CONTINUE CAMPAIGN';
 
-    this.add.rectangle(710, 365, 390, 548, COLOURS.backgroundSecondary, 0.78)
-      .setStrokeStyle(1, COLOURS.purple, 0.45);
+    const panel = this.add.rectangle(710, 365, 390, 548, COLOURS.backgroundSecondary, 0.84)
+      .setStrokeStyle(1, COLOURS.purple, 0.5);
 
-    this.add.text(710, 116, 'MAIN TERMINAL', {
+    const panelTopAccent = this.add.rectangle(710, 92, 390, 2, COLOURS.cyan, 0.72);
+
+    const terminalTitle = this.add.text(710, 118, 'MAIN TERMINAL', {
       fontFamily: 'monospace',
       fontSize: '11px',
       color: '#85869a',
       letterSpacing: 3
     }).setOrigin(0.5);
 
-    createButton(this, {
+    const continueBtn = createButton(this, {
       x: 710,
       y: 190,
       width: 340,
@@ -181,7 +252,7 @@ export class HomeScene extends Phaser.Scene {
       })
     });
 
-    createButton(this, {
+    const newRunBtn = createButton(this, {
       x: 710,
       y: 278,
       width: 340,
@@ -223,19 +294,17 @@ export class HomeScene extends Phaser.Scene {
       }
     ];
 
-    for (const item of shortcuts) {
-      createButton(this, {
-        x: item.x,
-        y: item.y,
-        width: 174,
-        height: 54,
-        label: item.label,
-        accent: item.accent,
-        onClick: () => this.scene.start(item.target)
-      });
-    }
+    const shortcutButtons = shortcuts.map((item) => createButton(this, {
+      x: item.x,
+      y: item.y,
+      width: 174,
+      height: 54,
+      label: item.label,
+      accent: item.accent,
+      onClick: () => this.scene.start(item.target)
+    }));
 
-    createButton(this, {
+    const shareBtn = createButton(this, {
       x: 710,
       y: 532,
       width: 340,
@@ -245,5 +314,18 @@ export class HomeScene extends Phaser.Scene {
       onClick: () => this.scene.start(SCENE_KEYS.share)
     });
 
+    animateEntrance(this, [
+      [panel, panelTopAccent, terminalTitle],
+      continueBtn,
+      newRunBtn,
+      ...shortcutButtons,
+      shareBtn
+    ], { offsetY: 16, duration: 290, stagger: 38, delay: 90 });
+
+    if (!prefersReducedMotion() && this.time?.delayedCall) {
+      this.time.delayedCall(520, () => {
+        pulseButton(this, continueBtn, COLOURS.cyan);
+      });
+    }
   }
 }

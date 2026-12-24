@@ -3,11 +3,15 @@ import { COLOURS, SCENE_KEYS } from '../config/constants.js';
 import { GRAPHICS_QUALITY } from '../systems/SettingsManager.js';
 import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
 import {
+  animateEntrance,
+  bindClickRipple,
   createButton,
+  createCursorHalo,
   createGridBackground,
-  createHeading
+  createHeading,
+  createSceneFadeIn
 } from '../ui/uiFactory.js';
-import { applySceneAtmosphere } from '../ui/effects.js';
+import { applySceneAtmosphere, prefersReducedMotion } from '../ui/effects.js';
 
 export class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -22,6 +26,7 @@ export class SettingsScene extends Phaser.Scene {
 
   create() {
     this.cameras.main.setBackgroundColor(COLOURS.background);
+    createSceneFadeIn(this, 180);
     createGridBackground(this, 0.28);
 
     const api = window.CHAOS_PROTOCOL ?? {};
@@ -41,6 +46,8 @@ export class SettingsScene extends Phaser.Scene {
     this.createDisplayPanel();
     this.createSystemButtons();
 
+    createCursorHalo(this);
+    bindClickRipple(this, COLOURS.purple);
     applySceneAtmosphere(this);
 
     this.escapeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
@@ -196,18 +203,35 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(1, 0.5);
 
-    this.add.rectangle(x, y, width, 6, COLOURS.grid, 1);
+    const trackBg = this.add.rectangle(x, y, width, 6, COLOURS.grid, 1);
 
     const fill = this.add.rectangle(left, y, width * ratio, 6, accent, 1).setOrigin(0, 0.5);
 
     const track = this.add
-      .rectangle(x, y, width, 22, COLOURS.background, 0.01)
+      .rectangle(x, y, width, 26, COLOURS.background, 0.01)
       .setInteractive({ useHandCursor: true });
 
     const knob = this.add
       .circle(left + width * ratio, y, 10, COLOURS.panel, 1)
       .setStrokeStyle(2, accent, 1)
       .setInteractive({ useHandCursor: true, draggable: true });
+
+    const setKnobScale = (scale) => {
+      if (prefersReducedMotion() || !this.tweens) return;
+      this.tweens.killTweensOf(knob);
+      this.tweens.add({ targets: knob, scale, duration: 100, ease: 'Cubic.easeOut' });
+    };
+
+    knob.on('pointerover', () => {
+      knob.setFillStyle(accent, 0.9);
+      setKnobScale(1.22);
+    });
+    knob.on('pointerout', () => {
+      knob.setFillStyle(COLOURS.panel, 1);
+      setKnobScale(1);
+    });
+    track.on('pointerover', () => trackBg.setFillStyle(COLOURS.panel, 1));
+    track.on('pointerout', () => trackBg.setFillStyle(COLOURS.grid, 1));
 
     const apply = (next) => {
       const clamped = Math.min(1, Math.max(0, next));
@@ -241,25 +265,48 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0, 0.5);
 
+    const trackX = x + 128;
     const pill = this.add
-      .rectangle(x + 128, y, 64, 26, current ? COLOURS.success : COLOURS.grid, 1)
+      .rectangle(trackX, y, 64, 26, current ? COLOURS.success : COLOURS.grid, 0.92)
       .setStrokeStyle(1, current ? COLOURS.success : COLOURS.muted, 1);
 
+    const knob = this.add
+      .circle(current ? trackX + 18 : trackX - 18, y, 9, current ? 0x08090d : 0xc7cada, 1);
+
     const state = this.add
-      .text(x + 128, y, current ? 'ON' : 'OFF', {
+      .text(current ? trackX - 12 : trackX + 12, y, current ? 'ON' : 'OFF', {
         fontFamily: 'monospace',
-        fontSize: '12px',
+        fontSize: '9px',
         fontStyle: 'bold',
         color: current ? '#08090d' : '#85869a'
       })
       .setOrigin(0.5);
 
     const render = () => {
-      pill.setFillStyle(current ? COLOURS.success : COLOURS.grid, 1);
+      pill.setFillStyle(current ? COLOURS.success : COLOURS.grid, 0.92);
       pill.setStrokeStyle(1, current ? COLOURS.success : COLOURS.muted, 1);
       state.setText(current ? 'ON' : 'OFF');
       state.setColor(current ? '#08090d' : '#85869a');
+      const targetKnobX = current ? trackX + 18 : trackX - 18;
+      const targetStateX = current ? trackX - 12 : trackX + 12;
+      knob.setFillStyle(current ? 0x08090d : 0xc7cada, 1);
+      if (prefersReducedMotion() || !this.tweens) {
+        knob.x = targetKnobX;
+        state.x = targetStateX;
+      } else {
+        this.tweens.killTweensOf([knob, state]);
+        this.tweens.add({ targets: knob, x: targetKnobX, duration: 150, ease: 'Cubic.easeOut' });
+        this.tweens.add({ targets: state, x: targetStateX, duration: 150, ease: 'Cubic.easeOut' });
+      }
     };
+
+    row.on('pointerover', () => {
+      row.setStrokeStyle(1.5, COLOURS.cyan, 0.9);
+      playCue(SOUND_IDS.uiMove);
+    });
+    row.on('pointerout', () => {
+      row.setStrokeStyle(1, COLOURS.grid, 1);
+    });
 
     row.on('pointerup', () => {
       const result = onToggle();
@@ -298,9 +345,21 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    row.on('pointerover', () => {
+      row.setStrokeStyle(1.5, COLOURS.cyan, 0.9);
+      playCue(SOUND_IDS.uiMove);
+    });
+    row.on('pointerout', () => {
+      row.setStrokeStyle(1, COLOURS.grid, 1);
+    });
+
     row.on('pointerup', () => {
       index = (index + 1) % options.length;
       valueText.setText(String(options[index]).toUpperCase());
+      if (!prefersReducedMotion() && this.tweens) {
+        valueText.setScale(1.18);
+        this.tweens.add({ targets: valueText, scale: 1, duration: 150, ease: 'Back.easeOut' });
+      }
       onChange(options[index]);
       playCue(SOUND_IDS.uiSelect);
     });

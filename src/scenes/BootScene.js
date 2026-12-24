@@ -11,10 +11,40 @@ export class BootScene extends Phaser.Scene {
     attachAudioUnlock(this);
     this.cameras.main.setBackgroundColor(COLOURS.background);
 
+    const cx = this.scale.width / 2;
+    const cy = this.scale.height / 2;
+
+    const ringOuter = this.add
+      .circle(cx, cy - 36, 30, COLOURS.purple, 0)
+      .setStrokeStyle(2, COLOURS.purple, 0.65);
+
+    const ringInner = this.add
+      .circle(cx, cy - 36, 16, COLOURS.cyan, 0.14)
+      .setStrokeStyle(2, COLOURS.cyan, 0.9);
+
+    this.tweens.add({
+      targets: ringOuter,
+      scale: 1.4,
+      alpha: 0.15,
+      duration: 600,
+      yoyo: true,
+      repeat: 1,
+      ease: 'Sine.easeInOut'
+    });
+
+    this.tweens.add({
+      targets: ringInner,
+      scale: 0.78,
+      duration: 420,
+      yoyo: true,
+      repeat: 1,
+      ease: 'Sine.easeInOut'
+    });
+
     const message = this.add
-      .text(this.scale.width / 2, this.scale.height / 2, 'INITIALISING PROTOCOL', {
+      .text(cx, cy + 28, 'INITIALISING PROTOCOL', {
         fontFamily: 'monospace',
-        fontSize: '16px',
+        fontSize: '15px',
         color: '#22d3ee',
         letterSpacing: 3
       })
