@@ -8,9 +8,11 @@ import {
 } from '../systems/ChallengeFactory.js';
 import { copyTextToClipboard } from '../ui/clipboard.js';
 import { createButton, createGridBackground, createHeading, formatScore } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 function wrapUrl(url) {
-  return url.match(/.{1,62}/gu)?.join('\n') ?? url;
+  const display = url.length > 180 ? `${url.slice(0, 177)}...` : url;
+  return display.match(/.{1,60}/gu)?.join('\n') ?? display;
 }
 
 export class ShareChallengeScene extends Phaser.Scene {
@@ -21,6 +23,7 @@ export class ShareChallengeScene extends Phaser.Scene {
     this.shareUrl = null;
     this.statusText = null;
     this.escapeKey = null;
+    this.manualCopyInput = null;
   }
 
   create() {
@@ -42,7 +45,10 @@ export class ShareChallengeScene extends Phaser.Scene {
       this.buildShareView(source);
     }
 
+    applySceneAtmosphere(this);
+
     this.escapeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.removeManualCopyInput());
   }
 
   update() {
@@ -133,7 +139,7 @@ export class ShareChallengeScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     this.statusText = this.add
-      .text(480, 500, 'Press COPY LINK, or select the text above and copy it manually.', {
+      .text(480, 500, 'Press COPY LINK to copy the full URL to your clipboard.', {
         fontFamily: 'monospace',
         fontSize: '12px',
         color: '#85869a'
@@ -235,6 +241,7 @@ export class ShareChallengeScene extends Phaser.Scene {
       }
 
       if (result.ok) {
+        this.removeManualCopyInput();
         this.statusText
           .setText(`LINK COPIED (${result.method}). Send it to a friend.`)
           .setColor('#35f2a6');
@@ -242,8 +249,48 @@ export class ShareChallengeScene extends Phaser.Scene {
         return;
       }
 
+      this.showManualCopyInput();
       this.statusText.setText(`COPY BLOCKED: ${result.reason}`).setColor('#ff416c');
     });
+  }
+
+  showManualCopyInput() {
+    if (!this.shareUrl || typeof document === 'undefined' || !document.body) {
+      return;
+    }
+
+    this.removeManualCopyInput();
+
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.readOnly = true;
+    input.value = this.shareUrl;
+    input.setAttribute('aria-label', 'Challenge share URL');
+    input.style.position = 'fixed';
+    input.style.left = '50%';
+    input.style.bottom = '18px';
+    input.style.transform = 'translateX(-50%)';
+    input.style.width = 'min(640px, calc(100vw - 32px))';
+    input.style.padding = '8px 12px';
+    input.style.zIndex = '20';
+    input.style.background = '#151722';
+    input.style.color = '#22d3ee';
+    input.style.border = '1px solid #8b5cf6';
+    input.style.borderRadius = '6px';
+    input.style.fontFamily = 'monospace';
+    input.style.fontSize = '12px';
+
+    document.body.appendChild(input);
+    input.focus();
+    input.select();
+    this.manualCopyInput = input;
+  }
+
+  removeManualCopyInput() {
+    if (this.manualCopyInput) {
+      this.manualCopyInput.remove();
+      this.manualCopyInput = null;
+    }
   }
 
   createEmptyState() {

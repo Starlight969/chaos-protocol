@@ -12,6 +12,7 @@ import {
   createHeading,
   formatLevelId
 } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 function formatSeed(seed) {
   return String(seed >>> 0)
@@ -63,6 +64,8 @@ export class FriendDuelBriefingScene extends Phaser.Scene {
     } else {
       this.createMissingBriefing();
     }
+
+    applySceneAtmosphere(this);
 
     this.escapeKey =
       this.input.keyboard.addKey(
@@ -406,7 +409,7 @@ export class FriendDuelBriefingScene extends Phaser.Scene {
       .text(
         480,
         352,
-        'Challenge generation and copy-link controls arrive in 8C. For now, valid links created by the challenge codec can be opened and played.',
+        'Finish a run or open Challenge & Share from the home screen to generate a deterministic duel link.',
         {
           fontFamily: 'Arial',
           fontSize: '14px',

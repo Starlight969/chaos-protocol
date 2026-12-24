@@ -171,11 +171,12 @@ export class ObstacleManager {
 
       const halfWidth = hazard.halfWidth;
       const halfHeight = hazard.halfHeight;
+      const bounds = this.scene?.arenaManager?.bounds ?? ARENA_BOUNDS;
 
-      const minX = ARENA_BOUNDS.x + halfWidth + 10;
-      const maxX = ARENA_BOUNDS.x + ARENA_BOUNDS.width - halfWidth - 10;
-      const minY = ARENA_BOUNDS.y + halfHeight + 10;
-      const maxY = ARENA_BOUNDS.y + ARENA_BOUNDS.height - halfHeight - 10;
+      const minX = bounds.x + halfWidth + 10;
+      const maxX = bounds.x + bounds.width - halfWidth - 10;
+      const minY = bounds.y + halfHeight + 10;
+      const maxY = bounds.y + bounds.height - halfHeight - 10;
 
       if (hazard.x <= minX && hazard.body.velocity.x < 0) {
         hazard.x = minX;

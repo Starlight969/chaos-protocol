@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { COLOURS, PLAYER_CONFIG } from '../config/constants.js';
+import { particlesAllowed } from '../ui/effects.js';
 
 const TRAIL_POOL_SIZE = 12;
 const SHADOW_OFFSET_X = 7;
@@ -21,9 +22,13 @@ export class Player {
     this.innerRing = null;
     this.idleTween = null;
     this.glowTween = null;
+    this.damageFlashActive = false;
     this.trailTimer = 0;
     this.trailPool = [];
     this.trailCursor = 0;
+    this.dragModifiers = new Map();
+    this.maxSpeedModifiers = new Map();
+    this.bounceModifiers = new Map();
   }
 
   create() {
@@ -49,7 +54,7 @@ export class Player {
     this.body.setCircle(PLAYER_CONFIG.radius, -PLAYER_CONFIG.radius, -PLAYER_CONFIG.radius);
     this.body.setCollideWorldBounds(false);
     this.body.setAllowGravity(false);
-    this.body.setDamping(true);
+    this.body.setDamping(false);
     this.body.setDrag(PLAYER_CONFIG.drag);
     this.body.setMaxVelocity(PLAYER_CONFIG.maxSpeed);
 
@@ -57,6 +62,63 @@ export class Player {
     this.createIdleMotion();
 
     return this;
+  }
+
+  setDragModifier(id, value) {
+    this.dragModifiers.set(id, value);
+    this.recomputeDrag();
+  }
+
+  clearDragModifier(id) {
+    this.dragModifiers.delete(id);
+    this.recomputeDrag();
+  }
+
+  recomputeDrag() {
+    if (!this.body) return;
+    let next = PLAYER_CONFIG.drag;
+    for (const value of this.dragModifiers.values()) {
+      next = value;
+    }
+    this.body.setDrag(next);
+  }
+
+  setMaxSpeedModifier(id, value) {
+    this.maxSpeedModifiers.set(id, value);
+    this.recomputeMaxSpeed();
+  }
+
+  clearMaxSpeedModifier(id) {
+    this.maxSpeedModifiers.delete(id);
+    this.recomputeMaxSpeed();
+  }
+
+  recomputeMaxSpeed() {
+    if (!this.body) return;
+    let next = PLAYER_CONFIG.maxSpeed;
+    for (const value of this.maxSpeedModifiers.values()) {
+      next = value;
+    }
+    this.body.setMaxVelocity(next);
+  }
+
+  setBounceModifier(id, value) {
+    this.bounceModifiers.set(id, value);
+    this.recomputeBounce();
+  }
+
+  clearBounceModifier(id) {
+    this.bounceModifiers.delete(id);
+    this.recomputeBounce();
+  }
+
+  recomputeBounce() {
+    if (!this.body) return;
+    let next = 0;
+    for (const value of this.bounceModifiers.values()) {
+      next = Math.max(next, value);
+    }
+    this.body.setBounce(next, next);
   }
 
   createIdleMotion() {
@@ -91,6 +153,7 @@ export class Player {
   }
 
   spawnTrailParticle(radius) {
+    if (!particlesAllowed()) return;
     const particle = this.trailPool[this.trailCursor];
 
     this.trailCursor = (this.trailCursor + 1) % this.trailPool.length;
@@ -125,7 +188,9 @@ export class Player {
     this.shadow?.setPosition(this.container.x + SHADOW_OFFSET_X, this.container.y + SHADOW_OFFSET_Y);
     this.shadow?.setAlpha(0.42 - speedRatio * 0.14);
     this.glow?.setPosition(this.container.x, this.container.y);
-    this.glow?.setAlpha(0.17 + speedRatio * 0.15);
+    if (!this.damageFlashActive && !this.glowTween) {
+      this.glow?.setAlpha(0.17 + speedRatio * 0.15);
+    }
 
     if (speed > 30) {
       const angle = Math.atan2(this.body.velocity.y, this.body.velocity.x);
@@ -165,14 +230,19 @@ export class Player {
     const dist = Math.max(1, Math.hypot(dx, dy));
     this.body.velocity.x += (dx / dist) * PLAYER_CONFIG.knockback;
     this.body.velocity.y += (dy / dist) * PLAYER_CONFIG.knockback;
+    this.scene.tweens.killTweensOf(this.core);
     this.scene.tweens.add({ targets: this.core, scale: 1.45, duration: 80, yoyo: true, ease: 'Sine.easeOut' });
     if (this.glow) {
+      this.damageFlashActive = true;
+      this.glowTween?.stop();
+      this.glowTween = null;
       this.scene.tweens.killTweensOf(this.glow);
       this.glow.setFillStyle(COLOURS.danger, 0.55).setAlpha(0.55);
       this.scene.tweens.add({
         targets: this.glow, alpha: 0.17, scale: 1, duration: 420,
         ease: 'Quad.easeOut',
         onComplete: () => {
+          this.damageFlashActive = false;
           this.glow?.setFillStyle(COLOURS.cyan, 0.17);
           this.createGlowPulse();
         }
@@ -200,6 +270,9 @@ export class Player {
     this.idleTween = null;
     this.glowTween?.stop();
     this.glowTween = null;
+    this.damageFlashActive = false;
+    if (this.core) this.scene.tweens.killTweensOf(this.core);
+    if (this.glow) this.scene.tweens.killTweensOf(this.glow);
     this.shadow?.destroy();
     this.glow?.destroy();
     this.container?.destroy();
@@ -211,5 +284,8 @@ export class Player {
     this.ring = null;
     this.innerRing = null;
     this.eye = null;
+    this.dragModifiers.clear();
+    this.maxSpeedModifiers.clear();
+    this.bounceModifiers.clear();
   }
 }

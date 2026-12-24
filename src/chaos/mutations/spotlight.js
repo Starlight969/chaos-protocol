@@ -14,16 +14,20 @@ export const spotlight = {
     state.masks = [];
 
     const graphics = scene.make.graphics({ x: 0, y: 0, add: false });
-    graphics.fillStyle(0x000000, 1);
-    graphics.fillRect(0, 0, 960, 720);
+    graphics.fillStyle(0xffffff, 1);
+    graphics.fillCircle(context.player?.x ?? 480, context.player?.y ?? 360, 95);
 
     state.graphics = graphics;
     state.maskObj = graphics.createGeometryMask();
+    if (state.maskObj) {
+      state.maskObj.invertAlpha = true;
+    }
 
     const darken = scene.add
-      .rectangle(480, 375, 960, 720, 0x000000, 0.92)
+      .rectangle(480, 360, 960, 720, 0x000000, 0.9)
       .setDepth(48);
 
+    darken.setMask?.(state.maskObj);
     state.darken = darken;
 
     state.updateEvent = scene.time.addEvent({
@@ -34,21 +38,22 @@ export const spotlight = {
         const px = context.player.x;
         const py = context.player.y;
         graphics.clear();
-        graphics.fillStyle(0x000000, 1);
-        graphics.fillRect(0, 0, 960, 720);
         graphics.fillStyle(0xffffff, 1);
-        graphics.fillCircle(px, py, 90);
+        graphics.fillCircle(px, py, 95);
       }
     });
 
     context.chaosEngine?.trackEvent?.(state.updateEvent, state);
   },
 
-  deactivate(context, state) {
+  deactivate(_context, state) {
     state.updateEvent?.remove(false);
     state.updateEvent = null;
+    state.darken?.clearMask?.();
     state.darken?.destroy();
     state.darken = null;
+    state.maskObj?.destroy?.();
+    state.maskObj = null;
     state.graphics?.destroy();
     state.graphics = null;
   }

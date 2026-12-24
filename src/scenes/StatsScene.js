@@ -3,6 +3,8 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
+import { ACHIEVEMENT_DEFINITIONS } from '../systems/AchievementManager.js';
 import {
   CLASSIC_LEVELS
 } from '../levels/levelDefinitions.js';
@@ -11,12 +13,17 @@ import {
   getGameModeConfig
 } from '../modes/GameModeConfig.js';
 import {
+  bindClickRipple,
   createButton,
+  createCursorHalo,
   createGridBackground,
   createHeading,
+  createSceneFadeIn,
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
+import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 const gradeColours = Object.freeze({
   S: '#fbbf24',
@@ -60,6 +67,7 @@ export class StatsScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(
       COLOURS.background
     );
+    createSceneFadeIn(this, 180);
 
     createGridBackground(this, 0.28);
 
@@ -77,6 +85,10 @@ export class StatsScene extends Phaser.Scene {
     this.createModePanel(runtime);
     this.createLevelTable(runtime);
     this.createNavigation();
+
+    createCursorHalo(this);
+    bindClickRipple(this, COLOURS.cyan);
+    applySceneAtmosphere(this);
 
     this.escapeKey =
       this.input.keyboard.addKey(
@@ -111,9 +123,9 @@ export class StatsScene extends Phaser.Scene {
     const achievements =
       runtime?.getAchievementSummary?.() ?? {
         unlockedCount: 0,
-        totalAchievements: 5,
+        totalAchievements: ACHIEVEMENT_DEFINITIONS.length,
         discoveredMutationCount: 0,
-        totalMutations: 50
+        totalMutations: ALL_MUTATIONS.length
       };
 
     const completionRate =
@@ -224,7 +236,7 @@ export class StatsScene extends Phaser.Scene {
 
     rows.forEach(
       ([label, value, colour], index) => {
-        const y = 170 + index * 20;
+        const y = 186 + index * 19;
 
         this.add
           .text(78, y, label, {
@@ -429,17 +441,35 @@ export class StatsScene extends Phaser.Scene {
           ? '#85869a'
           : '#4c4d5c';
 
-        if (index % 2 === 0) {
-          this.add
-            .rectangle(
-              480,
-              y,
-              820,
-              18,
-              COLOURS.panel,
-              0.5
-            )
-            .setOrigin(0.5);
+        const rowBg = this.add
+          .rectangle(
+            480,
+            y,
+            820,
+            18,
+            COLOURS.panel,
+            index % 2 === 0 ? 0.5 : 0.01
+          )
+          .setOrigin(0.5);
+
+        if (unlocked) {
+          rowBg.setInteractive({ useHandCursor: true });
+          rowBg.on('pointerover', () => {
+            rowBg.setFillStyle(COLOURS.panel, 0.95);
+            rowBg.setStrokeStyle(1, COLOURS.cyan, 0.55);
+            playCue(SOUND_IDS.uiMove);
+          });
+          rowBg.on('pointerout', () => {
+            rowBg.setFillStyle(COLOURS.panel, index % 2 === 0 ? 0.5 : 0.01);
+            rowBg.setStrokeStyle(0, COLOURS.cyan, 0);
+          });
+          rowBg.on('pointerdown', () => {
+            playCue(SOUND_IDS.uiSelect);
+            this.scene.start(SCENE_KEYS.game, {
+              modeId: GAME_MODES.classic,
+              levelId: level.id
+            });
+          });
         }
 
         const cells = [

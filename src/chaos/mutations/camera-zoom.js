@@ -51,6 +51,7 @@ export const cameraZoom = {
     state.zoomEvent?.remove(false);
     state.zoomEvent = null;
 
+    context.scene.tweens?.killTweensOf?.(context.scene.cameras.main);
     context.scene.tweens.add({
       targets: context.scene.cameras.main,
       zoom: state.previousZoom ?? 1,

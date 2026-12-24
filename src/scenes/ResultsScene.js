@@ -3,6 +3,8 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
+import { ACHIEVEMENT_DEFINITIONS } from '../systems/AchievementManager.js';
 import {
   getClassicLevel,
   getNextClassicLevel
@@ -12,13 +14,24 @@ import {
   getGameModeConfig
 } from '../modes/GameModeConfig.js';
 import {
+  animateCounter,
+  animateEntrance,
+  bindClickRipple,
+  createAnimatedBar,
   createButton,
+  createCursorHalo,
   createGridBackground,
+  createSceneFadeIn,
   formatLevelId,
-  formatScore
+  formatScore,
+  pulseButton
 } from '../ui/uiFactory.js';
-import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
-import { applySceneAtmosphere } from '../ui/effects.js';
+import { AMBIENCE_TRACKS, playAmbience, playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import {
+  applySceneAtmosphere,
+  createBurstParticles,
+  prefersReducedMotion
+} from '../ui/effects.js';
 
 const gradeColours = Object.freeze({
   S: '#fbbf24',
@@ -58,7 +71,7 @@ export class ResultsScene extends Phaser.Scene {
       targetDurationSeconds:
         data.targetDurationSeconds ??
         null,
-      bonus: data.bonus ?? 0,
+      difficulty: data.difficulty ?? null,
       collisions:
         data.collisions ?? 0,
       mutationsSurvived:
@@ -81,8 +94,10 @@ export class ResultsScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(
       COLOURS.background
     );
+    createSceneFadeIn(this, 200);
 
     createGridBackground(this, 0.3);
+    playAmbience(AMBIENCE_TRACKS.menu);
 
     const isClassic =
       this.result.modeId ===
@@ -110,6 +125,8 @@ export class ResultsScene extends Phaser.Scene {
       nextLevel
     );
 
+    createCursorHalo(this);
+    bindClickRipple(this, this.result.completed ? COLOURS.cyan : COLOURS.danger);
     applySceneAtmosphere(this);
   }
 
@@ -127,7 +144,7 @@ export class ResultsScene extends Phaser.Scene {
         'ENDLESS RUN TERMINATED';
     }
 
-    this.add
+    const headlineText = this.add
       .text(
         this.scale.width / 2,
         62,
@@ -151,7 +168,7 @@ export class ResultsScene extends Phaser.Scene {
         )} / ${level.name}`
       : `${this.result.modeName} / ${this.result.levelName}`;
 
-    this.add
+    const subtitleText = this.add
       .text(
         this.scale.width / 2,
         98,
@@ -164,8 +181,10 @@ export class ResultsScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
+    const items = [headlineText, subtitleText];
+
     if (this.result.newBest) {
-      this.add
+      const bestText = this.add
         .text(
           this.scale.width / 2,
           122,
@@ -179,7 +198,20 @@ export class ResultsScene extends Phaser.Scene {
           }
         )
         .setOrigin(0.5);
+      items.push(bestText);
+      if (!prefersReducedMotion() && this.tweens) {
+        this.tweens.add({
+          targets: bestText,
+          alpha: { from: 0.55, to: 1 },
+          duration: 750,
+          yoyo: true,
+          repeat: -1,
+          ease: 'Sine.easeInOut'
+        });
+      }
     }
+
+    animateEntrance(this, items, { offsetY: -10, duration: 280, stagger: 45 });
   }
 
   createGradeBadge() {
@@ -188,8 +220,9 @@ export class ResultsScene extends Phaser.Scene {
 
     const colour =
       gradeColours[grade] ?? '#85869a';
+    const colourInt = Phaser.Display.Color.HexStringToColor(colour).color;
 
-    this.add
+    const ring = this.add
       .circle(
         this.scale.width / 2,
         174,
@@ -197,15 +230,13 @@ export class ResultsScene extends Phaser.Scene {
         COLOURS.backgroundSecondary,
         0.96
       )
-      .setStrokeStyle(
-        3,
-        Phaser.Display.Color.HexStringToColor(
-          colour
-        ).color,
-        0.95
-      );
+      .setStrokeStyle(3, colourInt, 0.95);
 
-    this.add
+    const outerPulse = this.add
+      .circle(this.scale.width / 2, 174, 38, colourInt, 0)
+      .setStrokeStyle(1.5, colourInt, 0.45);
+
+    const letter = this.add
       .text(
         this.scale.width / 2,
         174,
@@ -232,6 +263,31 @@ export class ResultsScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
+
+    if (!prefersReducedMotion() && this.tweens) {
+      ring.setScale(0.35);
+      letter.setScale(0.35);
+      outerPulse.setScale(0.6).setAlpha(0);
+      this.tweens.add({
+        targets: [ring, letter],
+        scale: 1,
+        duration: 420,
+        delay: 80,
+        ease: 'Back.easeOut'
+      });
+      this.tweens.add({
+        targets: outerPulse,
+        scale: { from: 0.92, to: 1.24 },
+        alpha: { from: 0.55, to: 0 },
+        duration: 1600,
+        delay: 320,
+        repeat: -1,
+        ease: 'Sine.easeOut'
+      });
+      if (this.result.completed) {
+        createBurstParticles(this, this.scale.width / 2, 174, colourInt, 14);
+      }
+    }
   }
 
   createAchievementStrip() {
@@ -254,7 +310,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const totalMutations =
       achievementResult
-        .totalMutations ?? 50;
+        .totalMutations ?? ALL_MUTATIONS.length;
 
     const unlockedCount =
       achievementResult
@@ -262,7 +318,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const totalAchievements =
       achievementResult
-        .totalAchievements ?? 5;
+        .totalAchievements ?? ACHIEVEMENT_DEFINITIONS.length;
 
     this.add
       .text(
@@ -284,15 +340,17 @@ export class ResultsScene extends Phaser.Scene {
 
     playCue(SOUND_IDS.achievement);
 
-    const bannerHeight =
-      34 + newlyUnlocked.length * 20;
+    const visibleBadges = newlyUnlocked.slice(0, 2);
+    const overflowCount = Math.max(0, newlyUnlocked.length - visibleBadges.length);
+    const lineCount = visibleBadges.length + (overflowCount > 0 ? 1 : 0);
+    const bannerHeight = 28 + lineCount * 16;
 
     this.add
       .rectangle(
         this.scale.width / 2,
-        268 + bannerHeight / 2 - 12,
+        254 + bannerHeight / 2,
         560,
-        bannerHeight,
+        Math.min(bannerHeight, 76),
         COLOURS.backgroundSecondary,
         0.96
       )
@@ -305,11 +363,11 @@ export class ResultsScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        268,
+        266,
         'ACHIEVEMENT UNLOCKED',
         {
           fontFamily: 'monospace',
-          fontSize: '11px',
+          fontSize: '10px',
           fontStyle: 'bold',
           color: '#fbbf24',
           letterSpacing: 3
@@ -317,41 +375,58 @@ export class ResultsScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    newlyUnlocked.forEach(
+    visibleBadges.forEach(
       (achievement, index) => {
         this.add
           .text(
             this.scale.width / 2,
-            290 + index * 20,
+            284 + index * 16,
             `${achievement.name}  /  ${achievement.requirement}`,
             {
               fontFamily: 'monospace',
-              fontSize: '12px',
+              fontSize: '10px',
               color: '#f5f5f7'
             }
           )
           .setOrigin(0.5);
       }
     );
+
+    if (overflowCount > 0) {
+      this.add
+        .text(
+          this.scale.width / 2,
+          284 + visibleBadges.length * 16,
+          `+${overflowCount} MORE IN ACHIEVEMENTS`,
+          {
+            fontFamily: 'monospace',
+            fontSize: '9px',
+            color: '#fbbf24'
+          }
+        )
+        .setOrigin(0.5);
+    }
   }
 
   createResultPanel(level) {
-    this.add
-      .rectangle(
-        262,
-        452,
-        404,
-        232,
-        COLOURS.backgroundSecondary,
-        0.96
-      )
-      .setStrokeStyle(
-        1,
-        this.result.completed
-          ? COLOURS.cyan
-          : COLOURS.danger,
-        0.72
-      );
+    const panelItems = [
+      this.add
+        .rectangle(
+          262,
+          452,
+          404,
+          232,
+          COLOURS.backgroundSecondary,
+          0.96
+        )
+        .setStrokeStyle(
+          1,
+          this.result.completed
+            ? COLOURS.cyan
+            : COLOURS.danger,
+          0.72
+        )
+    ];
 
     const rows = [
       [
@@ -394,7 +469,7 @@ export class ResultsScene extends Phaser.Scene {
               this.result.endlessPhase
             )
           : String(
-              level?.difficulty ?? 8
+              level?.difficulty ?? this.result.difficulty ?? 8
             ),
         '#f5f5f7'
       ]
@@ -404,15 +479,15 @@ export class ResultsScene extends Phaser.Scene {
       ([label, value, colour], index) => {
         const y = 370 + index * 33;
 
-        this.add
+        panelItems.push(this.add
           .text(96, y, label, {
             fontFamily: 'monospace',
             fontSize: '12px',
             color: '#85869a'
           })
-          .setOrigin(0, 0.5);
+          .setOrigin(0, 0.5));
 
-        this.add
+        const valueText = this.add
           .text(428, y, value, {
             fontFamily: 'monospace',
             fontSize: '16px',
@@ -420,15 +495,26 @@ export class ResultsScene extends Phaser.Scene {
             color: colour
           })
           .setOrigin(1, 0.5);
+        panelItems.push(valueText);
+
+        if (index === 0) {
+          animateCounter(this, valueText, this.result.score, {
+            duration: 720,
+            delay: 140,
+            format: (v) => formatScore(v)
+          });
+        }
       }
     );
+
+    animateEntrance(this, [panelItems], { offsetX: -12, offsetY: 0, duration: 280, delay: 110 });
   }
 
   createScoreBars() {
     const breakdown =
       this.result.scoreBreakdown;
 
-    this.add
+    const panelBg = this.add
       .rectangle(
         698,
         452,
@@ -443,7 +529,7 @@ export class ResultsScene extends Phaser.Scene {
         0.72
       );
 
-    this.add
+    const heading = this.add
       .text(
         512,
         352,
@@ -456,6 +542,8 @@ export class ResultsScene extends Phaser.Scene {
         }
       )
       .setOrigin(0, 0.5);
+
+    animateEntrance(this, [[panelBg, heading]], { offsetX: 12, offsetY: 0, duration: 280, delay: 140 });
 
     if (!breakdown?.performance) {
       this.add
@@ -503,6 +591,7 @@ export class ResultsScene extends Phaser.Scene {
     bars.forEach(
       ([label, ratio, colour], index) => {
         const y = 388 + index * 42;
+        const clampedRatio = Phaser.Math.Clamp(ratio, 0, 1);
 
         this.add
           .text(trackX, y - 13, label, {
@@ -512,13 +601,11 @@ export class ResultsScene extends Phaser.Scene {
           })
           .setOrigin(0, 0.5);
 
-        this.add
+        const pctText = this.add
           .text(
             trackX + trackWidth,
             y - 13,
-            `${Math.round(
-              ratio * 100
-            )}%`,
+            `${Math.round(clampedRatio * 100)}%`,
             {
               fontFamily: 'monospace',
               fontSize: '11px',
@@ -527,37 +614,23 @@ export class ResultsScene extends Phaser.Scene {
           )
           .setOrigin(1, 0.5);
 
-        this.add
-          .rectangle(
-            trackX,
-            y + 4,
-            trackWidth,
-            8,
-            COLOURS.panel,
-            1
-          )
-          .setOrigin(0, 0.5);
+        animateCounter(this, pctText, Math.round(clampedRatio * 100), {
+          duration: 560,
+          delay: 180 + index * 70,
+          format: (v) => `${Math.round(v)}%`
+        });
 
-        this.add
-          .rectangle(
-            trackX,
-            y + 4,
-            Math.max(
-              2,
-              trackWidth *
-                Phaser.Math.Clamp(
-                  ratio,
-                  0,
-                  1
-                )
-            ),
-            8,
-            Phaser.Display.Color.HexStringToColor(
-              colour
-            ).color,
-            1
-          )
-          .setOrigin(0, 0.5);
+        createAnimatedBar(this, {
+          x: trackX,
+          y: y + 4,
+          width: trackWidth,
+          height: 8,
+          ratio: clampedRatio,
+          fillColour: Phaser.Display.Color.HexStringToColor(colour).color,
+          trackColour: COLOURS.panel,
+          delay: 180 + index * 70,
+          duration: 580
+        });
       }
     );
   }
@@ -565,7 +638,7 @@ export class ResultsScene extends Phaser.Scene {
   createButtons(level, nextLevel) {
     const y = 614;
 
-    createButton(this, {
+    const retryBtn = createButton(this, {
       x: 196,
       y,
       width: 168,
@@ -588,7 +661,7 @@ export class ResultsScene extends Phaser.Scene {
           ? 'LEVELS'
           : 'MAIN MENU';
 
-    createButton(this, {
+    const midBtn = createButton(this, {
       x: 385,
       y,
       width: 168,
@@ -622,7 +695,7 @@ export class ResultsScene extends Phaser.Scene {
       }
     });
 
-    createButton(this, {
+    const achBtn = createButton(this, {
       x: 574,
       y,
       width: 168,
@@ -641,7 +714,7 @@ export class ResultsScene extends Phaser.Scene {
       this.result.completed &&
       Boolean(nextLevel);
 
-    createButton(this, {
+    const endBtn = createButton(this, {
       x: 763,
       y,
       width: 168,
@@ -668,6 +741,19 @@ export class ResultsScene extends Phaser.Scene {
         );
       }
     });
+
+    animateEntrance(this, [retryBtn, midBtn, achBtn, endBtn], {
+      offsetY: 14,
+      duration: 240,
+      stagger: 40,
+      delay: 200
+    });
+
+    if (!prefersReducedMotion() && this.time?.delayedCall) {
+      this.time.delayedCall(540, () => {
+        pulseButton(this, hasNext ? endBtn : retryBtn, COLOURS.cyan);
+      });
+    }
 
     if (hasNext) {
       this.add

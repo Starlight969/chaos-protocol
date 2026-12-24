@@ -20,6 +20,7 @@ export const timeWarp = {
     }
 
     state.previousTimeScale = scene.time.timeScale ?? 1;
+    state.previousPhysicsTimeScale = scene.physics?.world?.timeScale ?? 1;
 
     state.label = scene.add
       .text(480, 112, '', {
@@ -37,6 +38,10 @@ export const timeWarp = {
       scene.time.timeScale = factor;
       scene.physics.world.timeScale = 1 / factor;
 
+      if (state.warpEvent) {
+        state.warpEvent.timeScale = factor > 0 ? 1 / factor : 1;
+      }
+
       if (state.label?.active) {
         const isFast = factor > 1;
         state.label.setText(isFast ? `TIME x${factor.toFixed(1)} FAST` : `TIME x${factor.toFixed(2)} SLOW`);
@@ -52,6 +57,11 @@ export const timeWarp = {
       callback: applyPhase
     });
 
+    const initialFactor = state.phases[0] ?? 1;
+    if (state.warpEvent && initialFactor > 0) {
+      state.warpEvent.timeScale = 1 / initialFactor;
+    }
+
     context.chaosEngine?.trackEvent?.(state.warpEvent, state);
   },
 
@@ -63,6 +73,6 @@ export const timeWarp = {
     state.label = null;
 
     context.scene.time.timeScale = state.previousTimeScale ?? 1;
-    context.scene.physics.world.timeScale = 1;
+    context.scene.physics.world.timeScale = state.previousPhysicsTimeScale ?? 1;
   }
 };

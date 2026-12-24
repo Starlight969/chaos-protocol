@@ -20,7 +20,7 @@ export const dimensionShift = {
     ];
 
     state.overlay = scene.add
-      .rectangle(480, 375, 960, 720, 0x000000, 0)
+      .rectangle(480, 360, 960, 720, 0x000000, 0)
       .setDepth(45);
 
     const shift = () => {

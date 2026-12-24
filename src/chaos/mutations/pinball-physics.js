@@ -18,9 +18,23 @@ export const pinballPhysics = {
     state.previousMaxVelocity = { x: body.maxVelocity.x, y: body.maxVelocity.y };
     state.previousBounce = { x: body.bounce.x, y: body.bounce.y };
 
-    body.setDrag(40);
-    body.setMaxVelocity(560);
-    body.setBounce(1, 1);
+    if (typeof context.player.setDragModifier === 'function') {
+      context.player.setDragModifier('pinball-physics', 40);
+    } else {
+      body.setDrag(40);
+    }
+
+    if (typeof context.player.setMaxSpeedModifier === 'function') {
+      context.player.setMaxSpeedModifier('pinball-physics', 560);
+    } else {
+      body.setMaxVelocity(560);
+    }
+
+    if (typeof context.player.setBounceModifier === 'function') {
+      context.player.setBounceModifier('pinball-physics', 1);
+    } else {
+      body.setBounce(1, 1);
+    }
 
     state.frame = scene.add
       .rectangle(
@@ -103,8 +117,22 @@ export const pinballPhysics = {
     state.frame?.destroy();
     state.frame = null;
 
-    body.setDrag(state.previousDrag ?? 820);
-    body.setMaxVelocity(state.previousMaxVelocity?.x ?? 310);
-    body.setBounce(state.previousBounce?.x ?? 0, state.previousBounce?.y ?? 0);
+    if (typeof context.player.clearDragModifier === 'function') {
+      context.player.clearDragModifier('pinball-physics');
+    } else {
+      body.setDrag(state.previousDrag ?? 820);
+    }
+
+    if (typeof context.player.clearMaxSpeedModifier === 'function') {
+      context.player.clearMaxSpeedModifier('pinball-physics');
+    } else {
+      body.setMaxVelocity(state.previousMaxVelocity?.x ?? 310);
+    }
+
+    if (typeof context.player.clearBounceModifier === 'function') {
+      context.player.clearBounceModifier('pinball-physics');
+    } else {
+      body.setBounce(state.previousBounce?.x ?? 0, state.previousBounce?.y ?? 0);
+    }
   }
 };

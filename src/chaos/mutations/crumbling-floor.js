@@ -85,7 +85,7 @@ export const crumblingFloor = {
     context.chaosEngine?.trackEvent?.(state.damageEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.crumbleEvent?.remove(false);
     state.crumbleEvent = null;
 
@@ -93,6 +93,7 @@ export const crumblingFloor = {
     state.damageEvent = null;
 
     for (const { tile } of state.tiles ?? []) {
+      context.scene?.tweens?.killTweensOf?.(tile);
       tile.destroy();
     }
 

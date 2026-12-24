@@ -17,8 +17,17 @@ export const superBounce = {
     state.lastVelocity = { x: 0, y: 0 };
     state.lastIntegrity = player.integrity;
 
-    player.body.setBounce(0.9, 0.9);
-    player.body.setMaxVelocity(520);
+    if (typeof player.setBounceModifier === 'function') {
+      player.setBounceModifier('super-bounce', 0.9);
+    } else {
+      player.body.setBounce(0.9, 0.9);
+    }
+
+    if (typeof player.setMaxSpeedModifier === 'function') {
+      player.setMaxSpeedModifier('super-bounce', 520);
+    } else {
+      player.body.setMaxVelocity(520);
+    }
 
     state.ring = scene.add
       .circle(player.x, player.y, 32)
@@ -73,10 +82,22 @@ export const superBounce = {
     state.followEvent?.remove(false);
     state.followEvent = null;
 
-    state.ring?.destroy();
-    state.ring = null;
+    if (state.ring) {
+      context.scene?.tweens?.killTweensOf?.(state.ring);
+      state.ring.destroy();
+      state.ring = null;
+    }
 
-    body.setBounce(state.previousBounce?.x ?? 0, state.previousBounce?.y ?? 0);
-    body.setMaxVelocity(state.previousMaxVelocity?.x ?? 310);
+    if (typeof context.player.clearBounceModifier === 'function') {
+      context.player.clearBounceModifier('super-bounce');
+    } else {
+      body.setBounce(state.previousBounce?.x ?? 0, state.previousBounce?.y ?? 0);
+    }
+
+    if (typeof context.player.clearMaxSpeedModifier === 'function') {
+      context.player.clearMaxSpeedModifier('super-bounce');
+    } else {
+      body.setMaxVelocity(state.previousMaxVelocity?.x ?? 310);
+    }
   }
 };

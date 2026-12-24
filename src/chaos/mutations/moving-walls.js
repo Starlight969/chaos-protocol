@@ -29,7 +29,6 @@ export const movingWalls = {
       wall.body.setImmovable(true);
       wall.body.setAllowGravity(false);
       wall.body.setVelocity(cfg.vx, cfg.vy);
-      wall.chaosVelocity = { x: cfg.vx, y: cfg.vy };
       state.walls.push({ wall, cfg });
     }
 

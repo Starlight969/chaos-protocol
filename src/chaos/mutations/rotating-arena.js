@@ -33,6 +33,7 @@ export const rotatingArena = {
     state.rotateEvent?.remove(false);
     state.rotateEvent = null;
 
+    context.scene.tweens?.killTweensOf?.(context.scene.cameras.main);
     context.scene.tweens.add({
       targets: context.scene.cameras.main,
       rotation: state.previousRotation ?? 0,

@@ -29,9 +29,20 @@ export const variableSpeed = {
     const applyPhase = () => {
       const factor = state.phases[state.phaseIndex % state.phases.length];
       state.phaseIndex += 1;
+      const nextSpeed = Math.round(state.baseMaxSpeed * factor);
+      const nextAccel = Math.round(state.baseAcceleration * factor);
 
-      body.setMaxVelocity(Math.round(state.baseMaxSpeed * factor));
-      context.inputManager.accelerationOverride = Math.round(state.baseAcceleration * factor);
+      if (typeof context.player.setMaxSpeedModifier === 'function') {
+        context.player.setMaxSpeedModifier('variable-speed', nextSpeed);
+      } else {
+        body.setMaxVelocity(nextSpeed);
+      }
+
+      if (typeof context.inputManager.setAccelerationModifier === 'function') {
+        context.inputManager.setAccelerationModifier('variable-speed', nextAccel);
+      } else {
+        context.inputManager.accelerationOverride = nextAccel;
+      }
 
       if (state.label?.active) {
         state.label.setText(factor >= 1 ? `SPEED x${factor.toFixed(1)}` : `SLOW x${factor.toFixed(1)}`);
@@ -61,7 +72,8 @@ export const variableSpeed = {
   },
 
   deactivate(context, state) {
-    const body = context.player.body;
+    const player = context.player;
+    const body = player.body;
 
     state.cycleEvent?.remove(false);
     state.cycleEvent = null;
@@ -69,7 +81,16 @@ export const variableSpeed = {
     state.label?.destroy();
     state.label = null;
 
-    body.setMaxVelocity(state.previousMaxVelocity?.x ?? 310);
-    context.inputManager.accelerationOverride = state.previousAcceleration ?? null;
+    if (typeof player.clearMaxSpeedModifier === 'function') {
+      player.clearMaxSpeedModifier('variable-speed');
+    } else {
+      body.setMaxVelocity(state.previousMaxVelocity?.x ?? 310);
+    }
+
+    if (typeof context.inputManager.clearAccelerationModifier === 'function') {
+      context.inputManager.clearAccelerationModifier('variable-speed');
+    } else {
+      context.inputManager.accelerationOverride = state.previousAcceleration ?? null;
+    }
   }
 };

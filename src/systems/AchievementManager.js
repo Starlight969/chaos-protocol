@@ -75,7 +75,7 @@ export const ACHIEVEMENT_DEFINITIONS =
       description:
         'Discover every mutation in the library.',
       requirement:
-        'DISCOVER ALL 50 MUTATIONS',
+        `DISCOVER ALL ${ALL_MUTATIONS.length} MUTATIONS`,
       target: ALL_MUTATIONS.length,
       unit: 'mutations'
     })

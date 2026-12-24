@@ -17,27 +17,28 @@ export const fakeCountdown = {
     state.goingDown = random.next() > 0.3;
 
     state.panel = scene.add
-      .rectangle(480, 54, 180, 44, 0x151722, 0.95)
+      .rectangle(480, 54, 220, 48, 0x151722, 0.95)
       .setStrokeStyle(2, 0xff416c, 0.85)
       .setDepth(72);
 
     state.label = scene.add
-      .text(432, 46, 'TIME', {
+      .text(392, 54, 'TIME', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#ff416c',
         letterSpacing: 2
       })
+      .setOrigin(0, 0.5)
       .setDepth(73);
 
     state.counter = scene.add
-      .text(502, 38, fakeStart.toFixed(1), {
+      .text(566, 54, fakeStart.toFixed(1), {
         fontFamily: 'monospace',
-        fontSize: '24px',
+        fontSize: '22px',
         fontStyle: 'bold',
         color: '#f5f5f7'
       })
-      .setOrigin(0, 0)
+      .setOrigin(1, 0.5)
       .setDepth(73);
 
     state.tickEvent = scene.time.addEvent({

@@ -113,11 +113,13 @@ export function normaliseCustomConfig(config = {}) {
     config.cadenceId
   );
 
+  const resolvedSelectedIds =
+    selectedMutationIds.length > 0
+      ? selectedMutationIds
+      : [...DEFAULT_CUSTOM_MUTATIONS];
+
   return {
-    selectedMutationIds:
-      selectedMutationIds.length > 0
-        ? selectedMutationIds
-        : [...DEFAULT_CUSTOM_MUTATIONS],
+    selectedMutationIds: resolvedSelectedIds,
     durationSeconds,
     maxActiveMutations,
     cadenceId: cadence.id,
@@ -129,7 +131,7 @@ export function normaliseCustomConfig(config = {}) {
         ? Number(config.seed) >>> 0
         : hashSeed(
             [
-              selectedMutationIds.join(','),
+              resolvedSelectedIds.join(','),
               durationSeconds,
               maxActiveMutations,
               cadence.id

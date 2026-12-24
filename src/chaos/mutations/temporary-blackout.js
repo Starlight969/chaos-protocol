@@ -14,7 +14,7 @@ export const temporaryBlackout = {
 
     const triggerBlackout = () => {
       const panel = scene.add
-        .rectangle(480, 375, 960, 720, 0x08090d, 0)
+        .rectangle(480, 360, 960, 720, 0x08090d, 0)
         .setDepth(65);
 
       state.panels.push(panel);
@@ -25,6 +25,7 @@ export const temporaryBlackout = {
         duration: 160,
         ease: 'Sine.easeIn',
         onComplete: () => {
+          if (!panel.active) return;
           scene.tweens.add({
             targets: panel,
             alpha: 0,
@@ -55,11 +56,12 @@ export const temporaryBlackout = {
     context.chaosEngine?.trackEvent?.(state.blackoutEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.blackoutEvent?.remove(false);
     state.blackoutEvent = null;
 
     for (const panel of state.panels ?? []) {
+      context.scene?.tweens?.killTweensOf?.(panel);
       panel.destroy();
     }
 

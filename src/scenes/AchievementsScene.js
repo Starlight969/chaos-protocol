@@ -10,10 +10,16 @@ import {
   AchievementManager
 } from '../systems/AchievementManager.js';
 import {
+  bindClickRipple,
+  createAnimatedBar,
   createButton,
+  createCursorHalo,
   createGridBackground,
-  createHeading
+  createHeading,
+  createSceneFadeIn
 } from '../ui/uiFactory.js';
+import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import { applySceneAtmosphere, prefersReducedMotion } from '../ui/effects.js';
 
 const CATEGORY_ORDER = Object.freeze([
   'control',
@@ -37,12 +43,15 @@ export class AchievementsScene extends Phaser.Scene {
 
     this.manager = null;
     this.escapeKey = null;
+    this.resetArmed = false;
+    this.resetButton = null;
   }
 
   create() {
     this.cameras.main.setBackgroundColor(
       COLOURS.background
     );
+    createSceneFadeIn(this, 180);
 
     createGridBackground(this, 0.28);
 
@@ -52,6 +61,7 @@ export class AchievementsScene extends Phaser.Scene {
     this.manager =
       runtime?.achievements ??
       new AchievementManager();
+    this.resetArmed = false;
 
     createHeading(
       this,
@@ -64,6 +74,10 @@ export class AchievementsScene extends Phaser.Scene {
     this.createAchievementList();
     this.createMutationCollection();
     this.createNavigation();
+
+    createCursorHalo(this);
+    bindClickRipple(this, COLOURS.warning);
+    applySceneAtmosphere(this);
 
     this.escapeKey =
       this.input.keyboard.addKey(
@@ -211,32 +225,17 @@ export class AchievementsScene extends Phaser.Scene {
     progress,
     unlocked
   ) {
-    this.add
-      .rectangle(
-        x,
-        y,
-        width,
-        6,
-        COLOURS.grid,
-        1
-      )
-      .setOrigin(0, 0.5);
-
-    this.add
-      .rectangle(
-        x,
-        y,
-        Math.max(
-          2,
-          width * progress.ratio
-        ),
-        6,
-        unlocked
-          ? COLOURS.warning
-          : COLOURS.cyan,
-        1
-      )
-      .setOrigin(0, 0.5);
+    createAnimatedBar(this, {
+      x,
+      y,
+      width,
+      height: 6,
+      ratio: progress.ratio,
+      fillColour: unlocked ? COLOURS.warning : COLOURS.cyan,
+      trackColour: COLOURS.grid,
+      delay: 140,
+      duration: 540
+    });
 
     this.add
       .text(
@@ -347,6 +346,7 @@ export class AchievementsScene extends Phaser.Scene {
           CATEGORY_COLOURS[
             mutation.category
           ] ?? '#85869a';
+        const colourInt = Phaser.Display.Color.HexStringToColor(colour).color;
 
         const tile = this.add
           .rectangle(
@@ -362,14 +362,12 @@ export class AchievementsScene extends Phaser.Scene {
           .setStrokeStyle(
             1,
             discovered
-              ? Phaser.Display.Color.HexStringToColor(
-                  colour
-                ).color
+              ? colourInt
               : COLOURS.grid,
             discovered ? 0.9 : 1
           );
 
-        this.add
+        const tileLabel = this.add
           .text(
             x,
             y,
@@ -390,15 +388,44 @@ export class AchievementsScene extends Phaser.Scene {
           .setOrigin(0.5);
 
         tile.setInteractive({
-          useHandCursor: false
+          useHandCursor: discovered
         });
 
         tile.on('pointerover', () => {
+          tile.setDepth(5);
+          tileLabel.setDepth(6);
+          tile.setStrokeStyle(2, discovered ? colourInt : COLOURS.cyan, 1);
+          if (!prefersReducedMotion() && this.tweens) {
+            this.tweens.killTweensOf([tile, tileLabel]);
+            this.tweens.add({
+              targets: [tile, tileLabel],
+              scale: 1.2,
+              duration: 110,
+              ease: 'Back.easeOut'
+            });
+          }
+          playCue(SOUND_IDS.uiMove);
+          this.detailText?.setColor(discovered ? colour : '#85869a');
           this.detailText?.setText(
             discovered
               ? `${mutation.name.toUpperCase()}  /  ${mutation.category.toUpperCase()}`
               : 'UNDISCOVERED MUTATION'
           );
+        });
+
+        tile.on('pointerout', () => {
+          tile.setDepth(0);
+          tileLabel.setDepth(0);
+          tile.setStrokeStyle(1, discovered ? colourInt : COLOURS.grid, discovered ? 0.9 : 1);
+          if (!prefersReducedMotion() && this.tweens) {
+            this.tweens.killTweensOf([tile, tileLabel]);
+            this.tweens.add({
+              targets: [tile, tileLabel],
+              scale: 1,
+              duration: 120,
+              ease: 'Cubic.easeOut'
+            });
+          }
         });
       }
     );
@@ -483,17 +510,39 @@ export class AchievementsScene extends Phaser.Scene {
         this.scene.start(SCENE_KEYS.menu)
     });
 
-    createButton(this, {
+    this.resetButton = createButton(this, {
       x: 268,
       y: 652,
       width: 404,
       height: 42,
       label: 'RESET ALL PROGRESS',
       accent: COLOURS.danger,
-      onClick: () => {
-        window.CHAOS_PROTOCOL?.runtime?.resetProgress?.();
-        this.scene.restart();
+      onClick: () => this.handleReset()
+    });
+
+    this.resetButton.background.on('pointerout', () => {
+      if (this.resetArmed) {
+        this.resetButton.labelText.setColor('#ff416c');
       }
     });
+  }
+
+  handleReset() {
+    if (!this.resetButton) {
+      return;
+    }
+
+    if (!this.resetArmed) {
+      this.resetArmed = true;
+      this.resetButton.labelText.setText('CONFIRM? CLICK AGAIN');
+      this.resetButton.labelText.setColor('#ff416c');
+      return;
+    }
+
+    window.CHAOS_PROTOCOL?.runtime?.resetProgress?.();
+    window.CHAOS_PROTOCOL?.challengeHistory?.clearAll?.();
+    this.resetArmed = false;
+    playCue(SOUND_IDS.uiBack);
+    this.scene.restart();
   }
 }

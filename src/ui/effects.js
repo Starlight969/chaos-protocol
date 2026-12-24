@@ -15,8 +15,11 @@ export const GLITCH_INTENSITY = Object.freeze({
 });
 
 export function prefersReducedMotion(scope = globalThis) {
+  const manager = scope?.CHAOS_PROTOCOL?.settingsManager;
   const override = scope?.CHAOS_PROTOCOL?.settings?.reducedMotion;
-  if (typeof override === 'boolean') return override;
+  if (typeof override === 'boolean' && (!manager || manager.hasExplicitReducedMotion !== false)) {
+    return override;
+  }
   if (typeof scope?.matchMedia !== 'function') return false;
   try {
     return scope.matchMedia('(prefers-reduced-motion: reduce)').matches === true;
@@ -125,11 +128,91 @@ export function flashTint(scene, colour = COLOURS.danger, duration = 220, alpha 
   return overlay;
 }
 
+export function triggerRipple(scene, x, y, colour = COLOURS.cyan, maxRadius = 64, duration = 360) {
+  if (prefersReducedMotion() || !scene?.add || !scene?.tweens) return null;
+  const ring = scene.add
+    .circle(x, y, 8, colour, 0)
+    .setStrokeStyle(2, colour, 0.72)
+    .setDepth(GLITCH_DEPTH - 2)
+    .setScrollFactor(0);
+  scene.tweens.add({
+    targets: ring,
+    scale: Math.max(1, maxRadius / 8),
+    alpha: 0,
+    duration,
+    ease: 'Cubic.easeOut',
+    onComplete: () => ring.destroy()
+  });
+  return ring;
+}
+
+export function createBurstParticles(scene, x, y, colour = COLOURS.cyan, count = 12) {
+  if (!particlesAllowed() || prefersReducedMotion() || !scene?.add || !scene?.tweens) return [];
+  const pieces = [];
+  for (let index = 0; index < count; index += 1) {
+    const angle = (Math.PI * 2 * index) / count + (Math.random() - 0.5) * 0.35;
+    const distance = randomBetween(28, 76);
+    const size = randomBetween(2, 4);
+    const dot = scene.add
+      .circle(x, y, size, index % 3 === 0 ? COLOURS.text : colour, 0.9)
+      .setDepth(GLITCH_DEPTH - 2)
+      .setScrollFactor(0);
+    scene.tweens.add({
+      targets: dot,
+      x: x + Math.cos(angle) * distance,
+      y: y + Math.sin(angle) * distance,
+      alpha: 0,
+      scale: 0.2,
+      duration: randomBetween(360, 620),
+      ease: 'Cubic.easeOut',
+      onComplete: () => dot.destroy()
+    });
+    pieces.push(dot);
+  }
+  return pieces;
+}
+
+export function createAmbientCornerFrame(scene, alpha = 0.28) {
+  if (!scene?.add?.graphics) return null;
+  const width = scene.scale.width;
+  const height = scene.scale.height;
+  const inset = 14;
+  const arm = 22;
+  const frame = scene.add.graphics();
+  if (typeof frame.lineBetween !== 'function') {
+    frame.destroy?.();
+    return null;
+  }
+  frame.lineStyle(1.5, COLOURS.cyan, alpha);
+  frame.lineBetween(inset, inset, inset + arm, inset);
+  frame.lineBetween(inset, inset, inset, inset + arm);
+  frame.lineBetween(width - inset, inset, width - inset - arm, inset);
+  frame.lineBetween(width - inset, inset, width - inset, inset + arm);
+  frame.lineBetween(inset, height - inset, inset + arm, height - inset);
+  frame.lineBetween(inset, height - inset, inset, height - inset - arm);
+  frame.lineBetween(width - inset, height - inset, width - inset - arm, height - inset);
+  frame.lineBetween(width - inset, height - inset, width - inset, height - inset - arm);
+  frame.setDepth(SCANLINE_DEPTH - 2).setScrollFactor(0);
+  if (!prefersReducedMotion() && scene.tweens) {
+    scene.tweens.add({
+      targets: frame,
+      alpha: { from: alpha * 0.65, to: 1 },
+      duration: 2800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
+    });
+  }
+  return frame;
+}
+
 export function applySceneAtmosphere(scene, options = {}) {
   const quality = graphicsQualityLevel();
   const allowVignette = options.vignette !== false && quality !== 'low';
   const allowScanlines = options.scanlines !== false && quality === 'high';
+  const allowFrame = options.cornerFrame === true && quality !== 'low';
   const vignette = allowVignette ? createVignette(scene, options.vignetteAlpha) : null;
   const scanlines = allowScanlines ? createScanlines(scene, options.scanlineAlpha) : null;
+  if (allowFrame) createAmbientCornerFrame(scene, options.frameAlpha);
   return { vignette, scanlines };
 }

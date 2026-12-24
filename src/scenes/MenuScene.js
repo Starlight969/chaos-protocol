@@ -3,6 +3,7 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
 import {
   GAME_MODES,
   getGameModeConfig
@@ -11,9 +12,14 @@ import {
   createDailyChallenge
 } from '../modes/ModeRuntime.js';
 import {
+  animateEntrance,
+  bindClickRipple,
   createButton,
+  createCursorHalo,
   createGridBackground,
-  formatScore
+  createSceneFadeIn,
+  formatScore,
+  pulseButton
 } from '../ui/uiFactory.js';
 import {
   AMBIENCE_TRACKS,
@@ -22,7 +28,10 @@ import {
 } from '../systems/audioBridge.js';
 import {
   applySceneAtmosphere,
-  particlesAllowed
+  createAmbientCornerFrame,
+  graphicsQualityLevel,
+  particlesAllowed,
+  prefersReducedMotion
 } from '../ui/effects.js';
 
 function getFriendDuelEntry(challengeSummary) {
@@ -78,6 +87,7 @@ export class MenuScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(
       COLOURS.background
     );
+    createSceneFadeIn(this, 180);
 
     attachAudioUnlock(this);
     playAmbience(AMBIENCE_TRACKS.menu);
@@ -97,7 +107,10 @@ export class MenuScene extends Phaser.Scene {
       onClick: () => this.scene.start(SCENE_KEYS.menu)
     });
 
+    createCursorHalo(this);
+    bindClickRipple(this, COLOURS.cyan);
     applySceneAtmosphere(this);
+    if (graphicsQualityLevel() !== 'low') createAmbientCornerFrame(this);
   }
 
   createFloatingParticles() {
@@ -146,15 +159,15 @@ export class MenuScene extends Phaser.Scene {
   createTitle() {
     this.add
       .text(
-        this.scale.width / 2,
-        78,
+        this.scale.width / 2 + 24,
+        68,
         'SELECT YOUR PROTOCOL',
         {
           fontFamily: 'monospace',
-          fontSize: '34px',
+          fontSize: '26px',
           fontStyle: 'bold',
           color: '#f5f5f7',
-          letterSpacing: 3
+          letterSpacing: 2
         }
       )
       .setOrigin(0.5);
@@ -286,6 +299,7 @@ export class MenuScene extends Phaser.Scene {
       )
     ];
 
+    const modeButtons = [];
     for (const entry of entries) {
       const mode = getGameModeConfig(
         entry.modeId
@@ -294,7 +308,7 @@ export class MenuScene extends Phaser.Scene {
       const enabled =
         entry.enabled ?? mode.available;
 
-      createButton(this, {
+      modeButtons.push(createButton(this, {
         x: entry.x,
         y: entry.y,
         width: 380,
@@ -311,7 +325,7 @@ export class MenuScene extends Phaser.Scene {
         enabled,
         onClick: () =>
           entry.onClick?.(this)
-      });
+      }));
     }
 
     const endlessBest =
@@ -329,7 +343,7 @@ export class MenuScene extends Phaser.Scene {
         unlockedCount: 0,
         totalAchievements: 5,
         discoveredMutationCount: 0,
-        totalMutations: 50
+        totalMutations: ALL_MUTATIONS.length
       };
 
     const progression =
@@ -342,53 +356,57 @@ export class MenuScene extends Phaser.Scene {
         totalSurvivalMs: 0
       };
 
-    this.add
-      .text(
-        this.scale.width / 2,
-        528,
-        `ENDLESS BEST ${(
-          (endlessBest?.survivalMs ?? 0) /
-          1000
-        ).toFixed(1)}s   /   DAILY BEST ${formatScore(
-          dailyBest?.score ?? 0
-        )}`,
-        {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#85869a'
-        }
-      )
-      .setOrigin(0.5);
+    const summaryCard = this.add
+      .rectangle(this.scale.width / 2, 558, 800, 74, COLOURS.backgroundSecondary, 0.8)
+      .setStrokeStyle(1, COLOURS.grid, 0.9);
 
-    this.add
-      .text(
-        this.scale.width / 2,
-        552,
-        `ACHIEVEMENTS ${achievementSummary.unlockedCount}/${achievementSummary.totalAchievements}   /   MUTATIONS DISCOVERED ${achievementSummary.discoveredMutationCount}/${achievementSummary.totalMutations}`,
-        {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#fbbf24'
-        }
-      )
-      .setOrigin(0.5);
+    const summaryLines = [
+      this.add
+        .text(
+          this.scale.width / 2,
+          536,
+          `ENDLESS BEST ${(
+            (endlessBest?.survivalMs ?? 0) /
+            1000
+          ).toFixed(1)}s   /   DAILY BEST ${formatScore(
+            dailyBest?.score ?? 0
+          )}`,
+          {
+            fontFamily: 'monospace',
+            fontSize: '11px',
+            color: '#85869a'
+          }
+        )
+        .setOrigin(0.5),
+      this.add
+        .text(
+          this.scale.width / 2,
+          558,
+          `ACHIEVEMENTS ${achievementSummary.unlockedCount}/${achievementSummary.totalAchievements}   /   MUTATIONS DISCOVERED ${achievementSummary.discoveredMutationCount}/${achievementSummary.totalMutations}`,
+          {
+            fontFamily: 'monospace',
+            fontSize: '11px',
+            color: '#fbbf24'
+          }
+        )
+        .setOrigin(0.5),
+      this.add
+        .text(
+          this.scale.width / 2,
+          580,
+          `CAMPAIGN ${progression.completedCount}/${progression.totalLevels}   /   RUNS ${progression.runs}   /   BEST ${formatScore(
+            progression.bestScore
+          )} ${progression.bestGrade ?? ''}`,
+          {
+            fontFamily: 'monospace',
+            fontSize: '11px',
+            color: '#22d3ee'
+          }
+        )
+        .setOrigin(0.5)
+    ];
 
-    this.add
-      .text(
-        this.scale.width / 2,
-        576,
-        `CAMPAIGN ${progression.completedCount}/${progression.totalLevels}   /   RUNS ${progression.runs}   /   BEST ${formatScore(
-          progression.bestScore
-        )} ${progression.bestGrade ?? ''}`,
-        {
-          fontFamily: 'monospace',
-          fontSize: '11px',
-          color: '#22d3ee'
-        }
-      )
-      .setOrigin(0.5);
-
-    createButton(this, {
+    const quickStartBtn = createButton(this, {
       x: this.scale.width / 2,
       y: 650,
       width: 360,
@@ -404,5 +422,17 @@ export class MenuScene extends Phaser.Scene {
           }
         )
     });
+
+    animateEntrance(this, [
+      ...modeButtons,
+      [summaryCard, ...summaryLines],
+      quickStartBtn
+    ], { offsetY: 14, duration: 260, stagger: 32, delay: 40 });
+
+    if (!prefersReducedMotion() && this.time?.delayedCall) {
+      this.time.delayedCall(460, () => {
+        pulseButton(this, quickStartBtn, COLOURS.cyan);
+      });
+    }
   }
 }

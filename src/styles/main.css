@@ -25,8 +25,9 @@ body {
 
 body {
   background:
-    radial-gradient(circle at 18% 8%, rgba(139, 92, 246, 0.2), transparent 30rem),
-    radial-gradient(circle at 82% 18%, rgba(34, 211, 238, 0.13), transparent 28rem),
+    radial-gradient(circle at 18% 8%, rgba(139, 92, 246, 0.24), transparent 32rem),
+    radial-gradient(circle at 82% 18%, rgba(34, 211, 238, 0.16), transparent 30rem),
+    radial-gradient(circle at 50% 92%, rgba(255, 65, 108, 0.08), transparent 30rem),
     var(--bg);
   color: var(--text);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -43,6 +44,17 @@ body::before {
   mask-image: radial-gradient(circle at center, black, transparent 80%);
   pointer-events: none;
   z-index: 0;
+  animation: grid-pulse 9s ease-in-out infinite;
+}
+
+@keyframes grid-pulse {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes dot-pulse {
+  0%, 100% { opacity: 0.55; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.15); }
 }
 
 #app {
@@ -72,26 +84,37 @@ body::before {
   top: 14px;
   left: 22px;
   display: flex;
-  align-items: baseline;
-  gap: 14px;
+  align-items: center;
+  gap: 12px;
   z-index: 3;
   pointer-events: none;
-  opacity: 0.86;
+  opacity: 0.9;
+}
+
+.brand-bar::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--cyan);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.85);
+  animation: dot-pulse 2.6s ease-in-out infinite;
 }
 
 .brand-mark {
   font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
   font-weight: 700;
-  font-size: 17px;
+  font-size: 16px;
   letter-spacing: 0.17em;
-  text-shadow: 0 0 22px rgba(139, 92, 246, 0.4);
+  text-shadow: 0 0 22px rgba(139, 92, 246, 0.48);
 }
 
 .brand-tag {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: 0.26em;
+  font-size: 10px;
+  letter-spacing: 0.24em;
   color: var(--cyan);
+  opacity: 0.88;
 }
 
 #fullscreen-toggle {
@@ -102,25 +125,31 @@ body::before {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 13px;
+  padding: 7px 14px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.16em;
   color: var(--text);
-  background: rgba(16, 17, 26, 0.72);
-  border: 1px solid rgba(139, 92, 246, 0.5);
-  border-radius: 8px;
+  background: rgba(16, 17, 26, 0.78);
+  border: 1px solid rgba(139, 92, 246, 0.55);
+  border-radius: 10px;
   cursor: pointer;
-  backdrop-filter: blur(6px);
-  transition: color 0.18s ease, border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+  transition: color 0.18s ease, border-color 0.18s ease, background 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
 }
 
 #fullscreen-toggle:hover {
   color: var(--cyan);
-  border-color: rgba(34, 211, 238, 0.85);
+  background: rgba(24, 26, 40, 0.92);
+  border-color: rgba(34, 211, 238, 0.9);
   transform: translateY(-1px);
-  box-shadow: 0 6px 24px rgba(34, 211, 238, 0.18);
+  box-shadow: 0 8px 26px rgba(34, 211, 238, 0.22);
+}
+
+#fullscreen-toggle:active {
+  transform: translateY(0) scale(0.96);
 }
 
 #fullscreen-toggle:focus-visible {
@@ -134,13 +163,19 @@ body::before {
   height: 100vh;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1120px) {
   .brand-tag { display: none; }
   .brand-mark { font-size: 14px; }
-  #fullscreen-toggle { top: 10px; right: 10px; padding: 6px 9px; }
+}
+
+@media (max-width: 860px) {
+  #fullscreen-toggle { top: 10px; right: 10px; padding: 6px 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body::before,
+  .brand-bar::before { animation: none; }
   #fullscreen-toggle { transition: none; }
-  #fullscreen-toggle:hover { transform: none; }
+  #fullscreen-toggle:hover,
+  #fullscreen-toggle:active { transform: none; }
 }

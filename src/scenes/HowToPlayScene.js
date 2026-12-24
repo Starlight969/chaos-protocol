@@ -20,6 +20,7 @@ import {
   createGridBackground,
   createHeading
 } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 export class HowToPlayScene extends Phaser.Scene {
   constructor() {
@@ -46,6 +47,8 @@ export class HowToPlayScene extends Phaser.Scene {
     this.createMutationPanel();
     this.createScoringPanel();
     this.createNavigation();
+
+    applySceneAtmosphere(this);
 
     this.escapeKey =
       this.input.keyboard.addKey(
@@ -132,14 +135,15 @@ export class HowToPlayScene extends Phaser.Scene {
     this.add
       .text(
         78,
-        276,
-        `INTEGRITY ${player.integrity}  /  ${player.invulnerabilitySeconds.toFixed(
+        274,
+        `INTEGRITY ${player.integrity} / ${player.invulnerabilitySeconds.toFixed(
           2
-        )}s SHIELD AFTER A HIT  /  TOP SPEED ${player.maxSpeed}`,
+        )}s SHIELD / TOP SPEED ${player.maxSpeed}`,
         {
           fontFamily: 'monospace',
-          fontSize: '9px',
-          color: '#fbbf24'
+          fontSize: '8px',
+          color: '#fbbf24',
+          wordWrap: { width: 372 }
         }
       )
       .setOrigin(0, 0.5);
@@ -163,7 +167,7 @@ export class HowToPlayScene extends Phaser.Scene {
 
     GAME_LOOP_STEPS.forEach(
       (step, index) => {
-        const y = 184 + index * 22;
+        const y = 182 + index * 23;
 
         this.add
           .text(
@@ -175,7 +179,7 @@ export class HowToPlayScene extends Phaser.Scene {
             ),
             {
               fontFamily: 'monospace',
-              fontSize: '11px',
+              fontSize: '10px',
               fontStyle: 'bold',
               color: '#8b5cf6'
             }
@@ -185,10 +189,10 @@ export class HowToPlayScene extends Phaser.Scene {
         this.add
           .text(540, y, step, {
             fontFamily: 'Arial',
-            fontSize: '11px',
+            fontSize: '10px',
             color: '#f5f5f7',
             wordWrap: {
-              width: 340
+              width: 344
             }
           })
           .setOrigin(0, 0.5);

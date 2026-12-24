@@ -198,7 +198,7 @@ function normaliseLimits(limits = {}) {
         1
       ),
 
-    minimumAccuracy:
+    minimumAccuracy: Math.min(
       clamp(
         normaliseFinite(
           limits.minimumAccuracy,
@@ -208,8 +208,6 @@ function normaliseLimits(limits = {}) {
         0,
         1
       ),
-
-    maximumAccuracy:
       clamp(
         normaliseFinite(
           limits.maximumAccuracy,
@@ -219,6 +217,28 @@ function normaliseLimits(limits = {}) {
         0,
         1
       )
+    ),
+
+    maximumAccuracy: Math.max(
+      clamp(
+        normaliseFinite(
+          limits.minimumAccuracy,
+          DEFAULT_LIMITS
+            .minimumAccuracy
+        ),
+        0,
+        1
+      ),
+      clamp(
+        normaliseFinite(
+          limits.maximumAccuracy,
+          DEFAULT_LIMITS
+            .maximumAccuracy
+        ),
+        0,
+        1
+      )
+    )
   };
 }
 
@@ -282,6 +302,8 @@ export class ScoreManager {
     this.survivalMs = 0;
     this.completed = false;
     this.collisions = 0;
+    this.effectiveCollisionPenalties = 0;
+    this.collisionPenaltyMultiplier = 1;
     this.obstaclesAvoided = 0;
     this.mutationsSurvived = 0;
     this.movementSamples = 0;
@@ -312,8 +334,10 @@ export class ScoreManager {
   }
 
   recordCollision(count = 1) {
-    this.collisions +=
-      normaliseInteger(count);
+    const hits = normaliseInteger(count);
+    this.collisions += hits;
+    this.effectiveCollisionPenalties +=
+      hits * Math.max(0, normaliseFinite(this.collisionPenaltyMultiplier, 1));
 
     return this;
   }
@@ -457,9 +481,10 @@ export class ScoreManager {
   }
 
   getCollisionFactor() {
+    const penalties = this.effectiveCollisionPenalties ?? this.collisions;
     return clamp(
       1 -
-        this.collisions *
+        penalties *
           this.limits
             .collisionAccuracyPenalty,
       this.limits.minimumAccuracy,

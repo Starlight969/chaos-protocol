@@ -10,10 +10,18 @@ export const invertedUniverse = {
 
   activate(context, state) {
     state.previousInverted = context.inputManager.inverted ?? false;
-    context.inputManager.inverted = true;
+    if (typeof context.inputManager.setInvertedModifier === 'function') {
+      context.inputManager.setInvertedModifier('inverted-universe', true);
+    } else {
+      context.inputManager.inverted = true;
+    }
   },
 
   deactivate(context, state) {
-    context.inputManager.inverted = state.previousInverted ?? false;
+    if (typeof context.inputManager.clearInvertedModifier === 'function') {
+      context.inputManager.clearInvertedModifier('inverted-universe');
+    } else {
+      context.inputManager.inverted = state.previousInverted ?? false;
+    }
   }
 };

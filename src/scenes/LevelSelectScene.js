@@ -3,15 +3,23 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
 import { CLASSIC_LEVELS } from '../levels/levelDefinitions.js';
 import { GAME_MODES } from '../modes/GameModeConfig.js';
 import {
+  animateEntrance,
+  bindClickRipple,
+  createAnimatedBar,
   createButton,
+  createCursorHalo,
   createGridBackground,
   createHeading,
+  createSceneFadeIn,
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
+import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import { applySceneAtmosphere, prefersReducedMotion } from '../ui/effects.js';
 
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -23,6 +31,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(
       COLOURS.background
     );
+    createSceneFadeIn(this, 180);
 
     createGridBackground(this, 0.3);
 
@@ -50,6 +59,10 @@ export class LevelSelectScene extends Phaser.Scene {
         this.scene.start(SCENE_KEYS.menu);
       }
     });
+
+    createCursorHalo(this);
+    bindClickRipple(this, COLOURS.cyan);
+    applySceneAtmosphere(this);
 
     this.escapeKey =
       this.input.keyboard.addKey(
@@ -81,7 +94,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        158,
+        150,
         `CAMPAIGN ${summary.completedCount}/${summary.totalLevels} COMPLETE   /   RUNS ${summary.runs}   /   CAREER BEST ${formatScore(
           summary.bestScore
         )}   /   TOP GRADE ${
@@ -95,12 +108,24 @@ export class LevelSelectScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
+
+    createAnimatedBar(this, {
+      x: 112,
+      y: 168,
+      width: 736,
+      height: 5,
+      ratio: summary.completedCount / Math.max(1, summary.totalLevels),
+      fillColour: COLOURS.cyan,
+      trackColour: COLOURS.panel,
+      delay: 140,
+      duration: 620
+    });
   }
 
   createLevelGrid(runtime) {
     const columns = 5;
     const cardWidth = 160;
-    const cardHeight = 198;
+    const cardHeight = 192;
     const gapX = 14;
     const gapY = 14;
 
@@ -112,7 +137,8 @@ export class LevelSelectScene extends Phaser.Scene {
       (this.scale.width - totalWidth) / 2 +
       cardWidth / 2;
 
-    const startY = 252;
+    const startY = 282;
+    const cards = [];
 
     CLASSIC_LEVELS.forEach(
       (level, index) => {
@@ -140,7 +166,9 @@ export class LevelSelectScene extends Phaser.Scene {
             level.id
           ) ?? null;
 
-        this.createLevelCard({
+        const isNext = unlocked && !completed && level.id === (runtime?.unlockedLevel ?? 1);
+
+        cards.push(this.createLevelCard({
           level,
           x,
           y,
@@ -148,10 +176,18 @@ export class LevelSelectScene extends Phaser.Scene {
           cardHeight,
           unlocked,
           completed,
+          isNext,
           record
-        });
+        }));
       }
     );
+
+    animateEntrance(this, cards, {
+      offsetY: 18,
+      duration: 280,
+      stagger: 34,
+      delay: 70
+    });
   }
 
   formatRecordLine(record) {
@@ -195,12 +231,15 @@ export class LevelSelectScene extends Phaser.Scene {
     cardHeight,
     unlocked,
     completed,
+    isNext,
     record
   }) {
     const accent =
       Phaser.Display.Color.HexStringToColor(
         level.accent
       ).color;
+
+    const parts = [];
 
     const card = this.add
       .rectangle(
@@ -209,18 +248,30 @@ export class LevelSelectScene extends Phaser.Scene {
         cardWidth,
         cardHeight,
         COLOURS.backgroundSecondary,
-        unlocked ? 0.96 : 0.52
+        unlocked ? 0.96 : 0.48
       )
       .setStrokeStyle(
-        1,
+        isNext ? 2 : 1,
         unlocked ? accent : COLOURS.grid,
-        unlocked ? 0.75 : 1
+        unlocked ? (isNext ? 0.98 : 0.72) : 0.85
       );
+    parts.push(card);
 
-    this.add
+    const topStrip = this.add
+      .rectangle(
+        x,
+        y - cardHeight / 2 + 2,
+        cardWidth - 2,
+        4,
+        unlocked ? accent : COLOURS.grid,
+        unlocked ? 0.95 : 0.35
+      );
+    parts.push(topStrip);
+
+    const idText = this.add
       .text(
         x,
-        y - 74,
+        y - 70,
         formatLevelId(level.id),
         {
           fontFamily: 'monospace',
@@ -232,9 +283,10 @@ export class LevelSelectScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
+    parts.push(idText);
 
-    this.add
-      .text(x, y - 48, level.name, {
+    parts.push(this.add
+      .text(x, y - 46, level.name, {
         fontFamily: 'monospace',
         fontSize: '10px',
         fontStyle: 'bold',
@@ -246,9 +298,9 @@ export class LevelSelectScene extends Phaser.Scene {
           width: cardWidth - 18
         }
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5));
 
-    this.add
+    parts.push(this.add
       .text(
         x,
         y - 12,
@@ -267,15 +319,15 @@ export class LevelSelectScene extends Phaser.Scene {
           }
         }
       )
-      .setOrigin(0.5);
+      .setOrigin(0.5));
 
     const poolSize =
-      level.mutationPool?.length ?? 50;
+      level.mutationPool?.length ?? ALL_MUTATIONS.length;
 
-    this.add
+    parts.push(this.add
       .text(
         x,
-        y + 32,
+        y + 30,
         unlocked
           ? `${level.durationSeconds}s / ${poolSize} MUTATIONS / STACK ${level.maxActiveMutations}`
           : `COMPLETE LEVEL ${formatLevelId(
@@ -293,18 +345,22 @@ export class LevelSelectScene extends Phaser.Scene {
           }
         }
       )
-      .setOrigin(0.5);
+      .setOrigin(0.5));
 
     if (unlocked) {
-      this.add
+      parts.push(this.add
         .text(
           x,
-          y + 54,
+          y + 52,
           this.formatRecordLine(record),
           {
             fontFamily: 'monospace',
-            fontSize: '9px',
+            fontSize: '8px',
             fontStyle: 'bold',
+            align: 'center',
+            wordWrap: {
+              width: cardWidth - 12
+            },
             color:
               record &&
               record.attempts > 0
@@ -312,41 +368,49 @@ export class LevelSelectScene extends Phaser.Scene {
                 : '#4c4d5c'
           }
         )
-        .setOrigin(0.5);
+        .setOrigin(0.5));
 
       const attemptLine =
         this.formatAttemptLine(record);
 
       if (attemptLine) {
-        this.add
+        parts.push(this.add
           .text(
             x,
             y + 68,
             attemptLine,
             {
               fontFamily: 'monospace',
-              fontSize: '8px',
+              fontSize: '7px',
+              align: 'center',
+              wordWrap: {
+                width: cardWidth - 12
+              },
               color: '#85869a'
             }
           )
-          .setOrigin(0.5);
+          .setOrigin(0.5));
       }
     }
+
+    const statusLabel = completed
+      ? 'COMPLETE'
+      : isNext
+        ? 'NEXT • PLAY'
+        : unlocked
+          ? 'INITIATE'
+          : 'LOCKED';
 
     const statusText = this.add
       .text(
         x,
-        y + 86,
-        completed
-          ? 'COMPLETE'
-          : unlocked
-            ? 'INITIATE'
-            : 'LOCKED',
+        y + 84,
+        statusLabel,
         {
           fontFamily: 'monospace',
           fontSize: '10px',
           fontStyle: 'bold',
-          color: completed
+          color: completed || isNext
             ? '#22d3ee'
             : unlocked
               ? '#f5f5f7'
@@ -354,10 +418,13 @@ export class LevelSelectScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
+    parts.push(statusText);
 
     if (!unlocked) {
-      return;
+      return parts;
     }
+
+    const liftTargets = [card, topStrip, idText, statusText];
 
     card.setInteractive({
       useHandCursor: true
@@ -365,40 +432,51 @@ export class LevelSelectScene extends Phaser.Scene {
 
     card.on('pointerover', () => {
       card.setFillStyle(COLOURS.panel, 1);
-
-      card.setStrokeStyle(
-        2,
-        COLOURS.cyan,
-        1
-      );
-
+      card.setStrokeStyle(2, COLOURS.cyan, 1);
       statusText.setColor('#22d3ee');
+      topStrip.setFillStyle(COLOURS.cyan, 1);
+      playCue(SOUND_IDS.uiMove);
+      if (!prefersReducedMotion() && this.tweens) {
+        this.tweens.killTweensOf(liftTargets);
+        this.tweens.add({
+          targets: liftTargets,
+          scaleX: 1.035,
+          scaleY: 1.035,
+          duration: 130,
+          ease: 'Cubic.easeOut'
+        });
+      }
     });
 
     card.on('pointerout', () => {
-      card.setFillStyle(
-        COLOURS.backgroundSecondary,
-        0.96
-      );
-
-      card.setStrokeStyle(
-        1,
-        accent,
-        0.75
-      );
-
+      card.setFillStyle(COLOURS.backgroundSecondary, 0.96);
+      card.setStrokeStyle(isNext ? 2 : 1, accent, isNext ? 0.98 : 0.72);
+      topStrip.setFillStyle(accent, 0.95);
       statusText.setColor(
-        completed
+        completed || isNext
           ? '#22d3ee'
           : '#f5f5f7'
       );
+      if (!prefersReducedMotion() && this.tweens) {
+        this.tweens.killTweensOf(liftTargets);
+        this.tweens.add({
+          targets: liftTargets,
+          scaleX: 1,
+          scaleY: 1,
+          duration: 140,
+          ease: 'Cubic.easeOut'
+        });
+      }
     });
 
     card.on('pointerdown', () => {
+      playCue(SOUND_IDS.uiSelect);
       this.scene.start(SCENE_KEYS.game, {
         modeId: GAME_MODES.classic,
         levelId: level.id
       });
     });
+
+    return parts;
   }
 }

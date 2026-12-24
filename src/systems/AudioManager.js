@@ -267,6 +267,7 @@ export class AudioManager {
     if (!definition) return false;
     if (this.settings.muted || !this.ensureContext()) return false;
     const context = this.context;
+    if (context.state === 'suspended') return false;
     const now = context.currentTime ?? 0;
     const target = definition.channel === 'music' ? this.musicGain : this.sfxGain;
 
@@ -291,6 +292,14 @@ export class AudioManager {
         envelope.gain.exponentialRampToValueAtTime(MINIMUM_GAIN, stop);
         oscillator.connect(envelope);
         envelope.connect(target);
+        oscillator.onended = () => {
+          try {
+            oscillator.disconnect();
+            envelope.disconnect();
+          } catch {
+            // Already disconnected.
+          }
+        };
         oscillator.start(start);
         oscillator.stop(stop + 0.02);
       } catch {
@@ -324,9 +333,12 @@ export class AudioManager {
       }
       const lfo = context.createOscillator();
       const lfoDepth = context.createGain();
+      const maxSafeDepth = nodes.length > 0
+        ? Math.min(definition.modulation.depth, definition.drones[0].gain * TENSION_MIN_SCALE * 0.9)
+        : definition.modulation.depth;
       lfo.type = 'sine';
       lfo.frequency.setValueAtTime(definition.modulation.frequency, now);
-      lfoDepth.gain.setValueAtTime(definition.modulation.depth, now);
+      lfoDepth.gain.setValueAtTime(maxSafeDepth, now);
       lfo.connect(lfoDepth);
       if (nodes.length > 0) lfoDepth.connect(nodes[0].envelope.gain);
       lfo.start(now);
@@ -353,7 +365,15 @@ export class AudioManager {
       const baseGain = this.ambienceDroneGains[index];
       if (!node?.envelope?.gain) continue;
       try {
-        node.envelope.gain.linearRampToValueAtTime(
+        const gainParam = node.envelope.gain;
+        const currentValue = Number.isFinite(gainParam.value) ? Math.max(MINIMUM_GAIN, gainParam.value) : Math.max(MINIMUM_GAIN, baseGain);
+        if (typeof gainParam.cancelScheduledValues === 'function') {
+          gainParam.cancelScheduledValues(now);
+        }
+        if (typeof gainParam.setValueAtTime === 'function') {
+          gainParam.setValueAtTime(currentValue, now);
+        }
+        gainParam.linearRampToValueAtTime(
           Math.max(MINIMUM_GAIN, baseGain * scale),
           now + 0.25
         );
