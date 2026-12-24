@@ -9,9 +9,14 @@ import {
   createCursorHalo,
   createGridBackground,
   createHeading,
-  createSceneFadeIn
+  createSceneFadeIn,
+  createSweepAccent
 } from '../ui/uiFactory.js';
-import { applySceneAtmosphere, prefersReducedMotion } from '../ui/effects.js';
+import {
+  applySceneAtmosphere,
+  createBurstParticles,
+  prefersReducedMotion
+} from '../ui/effects.js';
 
 export class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -67,6 +72,7 @@ export class SettingsScene extends Phaser.Scene {
     this.add
       .rectangle(270, 404, 404, 356, COLOURS.backgroundSecondary, 0.96)
       .setStrokeStyle(1, COLOURS.cyan, 0.6);
+    createSweepAccent(this, 270, 227, 400, COLOURS.cyan);
 
     this.add
       .text(94, 250, 'AUDIO', {
@@ -130,6 +136,7 @@ export class SettingsScene extends Phaser.Scene {
     this.add
       .rectangle(690, 404, 404, 356, COLOURS.backgroundSecondary, 0.96)
       .setStrokeStyle(1, COLOURS.purple, 0.6);
+    createSweepAccent(this, 690, 227, 400, COLOURS.purple);
 
     this.add
       .text(514, 250, 'DISPLAY & ACCESSIBILITY', {
@@ -313,6 +320,7 @@ export class SettingsScene extends Phaser.Scene {
 
       current = typeof result === 'boolean' ? result : !current;
       render();
+      createBurstParticles(this, trackX + (current ? 18 : -18), y, current ? COLOURS.success : COLOURS.muted, 8);
       playCue(SOUND_IDS.uiSelect);
     });
 

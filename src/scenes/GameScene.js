@@ -40,10 +40,12 @@ import {
 } from '../systems/audioBridge.js';
 import {
   applySceneAtmosphere,
+  createBurstParticles,
   flashTint,
   prefersReducedMotion,
   screenShakeAllowed,
-  triggerGlitch
+  triggerGlitch,
+  triggerRipple
 } from '../ui/effects.js';
 
 const MODE_SCORE_MULTIPLIERS =
@@ -704,6 +706,40 @@ export class GameScene extends Phaser.Scene {
       );
   }
 
+  popText(target, scale = 1.24, duration = 200) {
+    if (!target || prefersReducedMotion() || !this.tweens) return;
+    this.tweens.killTweensOf(target);
+    target.setScale(scale);
+    this.tweens.add({
+      targets: target,
+      scale: 1,
+      duration,
+      ease: 'Back.easeOut'
+    });
+  }
+
+  spawnFloatingLabel(x, y, text, colour = '#35f2a6') {
+    if (prefersReducedMotion() || !this.add || !this.tweens) return;
+    const label = this.add
+      .text(x, y, text, {
+        fontFamily: 'monospace',
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: colour,
+        letterSpacing: 1
+      })
+      .setOrigin(0.5)
+      .setDepth(75);
+    this.tweens.add({
+      targets: label,
+      y: y - 42,
+      alpha: 0,
+      duration: 920,
+      ease: 'Cubic.easeOut',
+      onComplete: () => label.destroy()
+    });
+  }
+
   runCountdown() {
     const centreX =
       ARENA_BOUNDS.x +
@@ -713,6 +749,8 @@ export class GameScene extends Phaser.Scene {
       ARENA_BOUNDS.y +
       ARENA_BOUNDS.height / 2;
 
+    const accentInt = Phaser.Display.Color.HexStringToColor(this.level.accent).color;
+
     const overlay = this.add
       .rectangle(
         centreX,
@@ -720,14 +758,14 @@ export class GameScene extends Phaser.Scene {
         ARENA_BOUNDS.width,
         ARENA_BOUNDS.height,
         COLOURS.background,
-        0.72
+        0.74
       )
       .setDepth(80);
 
     const title = this.add
       .text(
         centreX,
-        centreY - 62,
+        centreY - 66,
         `${this.mode.name} START`,
         {
           fontFamily: 'monospace',
@@ -746,13 +784,28 @@ export class GameScene extends Phaser.Scene {
         String(COUNTDOWN_SECONDS),
         {
           fontFamily: 'monospace',
-          fontSize: '78px',
+          fontSize: '84px',
           fontStyle: 'bold',
           color: '#f5f5f7'
         }
       )
       .setOrigin(0.5)
       .setDepth(81);
+
+    const slamCount = (colour) => {
+      if (prefersReducedMotion()) return;
+      countText.setScale(1.85);
+      this.tweens.killTweensOf(countText);
+      this.tweens.add({
+        targets: countText,
+        scale: 1,
+        duration: 340,
+        ease: 'Back.easeOut'
+      });
+      triggerRipple(this, centreX, centreY + 14, colour, 150, 520);
+    };
+
+    slamCount(accentInt);
 
     let count = COUNTDOWN_SECONDS;
 
@@ -767,6 +820,7 @@ export class GameScene extends Phaser.Scene {
             countText.setText(
               String(count)
             );
+            slamCount(accentInt);
             playCue(SOUND_IDS.countdownTick);
 
             return;
@@ -778,6 +832,8 @@ export class GameScene extends Phaser.Scene {
               .setColor(
                 this.level.accent
               );
+            slamCount(COLOURS.cyan);
+            createBurstParticles(this, centreX, centreY + 14, accentInt, 18);
 
             return;
           }
@@ -792,14 +848,17 @@ export class GameScene extends Phaser.Scene {
 
   beginRound() {
     this.roundState = 'running';
+    this.lastUrgentSecond = null;
     playCue(SOUND_IDS.countdownGo);
     triggerGlitch(this, 'soft');
+    this.arenaManager?.pulseBorder?.(COLOURS.cyan, 440);
     this.inputManager.setEnabled(true);
     this.chaosEngine.start();
 
     this.statusText
       .setText('SURVIVE')
       .setColor('#22d3ee');
+    this.popText(this.statusText, 1.3, 280);
   }
 
   update(_time, delta) {
@@ -871,6 +930,7 @@ export class GameScene extends Phaser.Scene {
     if (avoided > 0) {
       this.scoreManager
         .recordObstacleAvoided(avoided);
+      this.popText(this.scoreText, 1.16, 160);
     }
 
     if (
@@ -894,6 +954,15 @@ export class GameScene extends Phaser.Scene {
       this.timerText.setText(
         remaining.toFixed(1)
       );
+
+      if (remaining <= 10 && remaining > 0) {
+        const whole = Math.ceil(remaining);
+        if (whole !== this.lastUrgentSecond) {
+          this.lastUrgentSecond = whole;
+          this.timerText.setColor(whole <= 5 ? '#ff416c' : '#fbbf24');
+          this.popText(this.timerText, whole <= 5 ? 1.28 : 1.16, 220);
+        }
+      }
 
       if (remaining <= 0) {
         this.finishRound(true);
@@ -948,12 +1017,15 @@ export class GameScene extends Phaser.Scene {
         phase.phase
       ).padStart(2, '0')} / DIFFICULTY ${phase.difficulty}`
     );
+    this.popText(this.phaseText, 1.32, 260);
+    this.arenaManager?.pulseBorder?.(COLOURS.purple, 460);
 
     this.statusText
       .setText(
         `ESCALATION PHASE ${phase.phase}`
       )
       .setColor('#ff416c');
+    this.popText(this.statusText, 1.28, 260);
 
     if (!prefersReducedMotion()) {
       this.cameras.main.flash(
@@ -988,16 +1060,21 @@ export class GameScene extends Phaser.Scene {
         centreX,
         topY,
         560,
-        66,
+        68,
         COLOURS.backgroundSecondary,
-        0.92
+        0.94
       )
       .setStrokeStyle(
         2,
         COLOURS.warning,
-        0.9
+        0.95
       )
       .setDepth(70);
+
+    const progressBar = this.add
+      .rectangle(centreX - 278, topY + 32, 556, 4, COLOURS.warning, 0.95)
+      .setOrigin(0, 0.5)
+      .setDepth(71);
 
     const label = this.add
       .text(
@@ -1032,7 +1109,7 @@ export class GameScene extends Phaser.Scene {
     const descText = this.add
       .text(
         centreX,
-        topY + 18,
+        topY + 17,
         mutation.description,
         {
           fontFamily: 'Arial',
@@ -1046,12 +1123,31 @@ export class GameScene extends Phaser.Scene {
 
     this.warningPanel = {
       panel,
+      progressBar,
       label,
       nameText,
       descText
     };
 
-    if (!prefersReducedMotion()) {
+    if (!prefersReducedMotion() && this.tweens) {
+      const items = [panel, progressBar, label, nameText, descText];
+      items.forEach((item) => {
+        item.y -= 28;
+        this.tweens.add({
+          targets: item,
+          y: item.y + 28,
+          duration: 240,
+          ease: 'Back.easeOut'
+        });
+      });
+
+      this.tweens.add({
+        targets: progressBar,
+        scaleX: 0,
+        duration: CHAOS_CONFIG.warningDurationMs,
+        ease: 'Linear'
+      });
+
       this.cameras.main.flash(
         80,
         251,
@@ -1085,6 +1181,7 @@ export class GameScene extends Phaser.Scene {
       const item of
       Object.values(this.warningPanel)
     ) {
+      this.tweens?.killTweensOf?.(item);
       item?.destroy?.();
     }
 
@@ -1094,6 +1191,11 @@ export class GameScene extends Phaser.Scene {
   onMutationActivated(mutation) {
     playCue(SOUND_IDS.mutationActivate);
     triggerGlitch(this, 'normal');
+    this.arenaManager?.pulseBorder?.(COLOURS.warning, 420);
+
+    const centreX = ARENA_BOUNDS.x + ARENA_BOUNDS.width / 2;
+    const centreY = ARENA_BOUNDS.y + ARENA_BOUNDS.height / 2;
+    triggerRipple(this, centreX, centreY, COLOURS.warning, 220, 480);
 
     if (mutation?.id) {
       this.activatedMutationIds.add(
@@ -1106,12 +1208,14 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.updateMutationHud();
+    this.popText(this.mutationHud, 1.24, 240);
 
     this.statusText
       .setText(
         `${mutation.name} ACTIVE`
       )
       .setColor('#fbbf24');
+    this.popText(this.statusText, 1.22, 220);
   }
 
   onMutationDeactivated(mutation) {
@@ -1124,6 +1228,8 @@ export class GameScene extends Phaser.Scene {
 
       this.scoreManager
         .recordMutationSurvived(1);
+      this.arenaManager?.pulseBorder?.(COLOURS.success, 340);
+      this.spawnFloatingLabel(this.player?.x ?? 480, (this.player?.y ?? 360) - 28, '+1 SURVIVED', '#35f2a6');
     }
 
     this.updateMutationHud();
@@ -1136,6 +1242,7 @@ export class GameScene extends Phaser.Scene {
           `${mutation.name} ENDED`
         )
         .setColor('#35f2a6');
+      this.popText(this.statusText, 1.18, 220);
     }
   }
 
@@ -1176,6 +1283,7 @@ export class GameScene extends Phaser.Scene {
 
     playCue(SOUND_IDS.collision);
     flashTint(this, COLOURS.danger);
+    this.arenaManager?.pulseBorder?.(COLOURS.danger, 360);
 
     this.collisions += 1;
     this.scoreManager.recordCollision(1);
@@ -1185,15 +1293,17 @@ export class GameScene extends Phaser.Scene {
         `INTEGRITY ${this.player.integrity}`
       )
       .setColor('#ff416c');
+    this.popText(this.integrityText, 1.32, 240);
 
     this.statusText
       .setText('COLLISION DETECTED')
       .setColor('#ff416c');
+    this.popText(this.statusText, 1.24, 220);
 
     if (screenShakeAllowed()) {
       this.cameras.main.shake(
-        150,
-        0.006
+        160,
+        0.0075
       );
     }
 

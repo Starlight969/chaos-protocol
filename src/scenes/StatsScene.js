@@ -19,6 +19,7 @@ import {
   createGridBackground,
   createHeading,
   createSceneFadeIn,
+  createSweepAccent,
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
@@ -371,6 +372,7 @@ export class StatsScene extends Phaser.Scene {
         COLOURS.warning,
         0.72
       );
+    createSweepAccent(this, 480, 368, 836, COLOURS.warning);
 
     this.add
       .text(78, 378, 'CLASSIC LEVEL RECORDS', {

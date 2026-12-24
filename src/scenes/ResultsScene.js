@@ -232,9 +232,14 @@ export class ResultsScene extends Phaser.Scene {
       )
       .setStrokeStyle(3, colourInt, 0.95);
 
+    const outerOrbit = this.add
+      .rectangle(this.scale.width / 2, 174, 58, 58, colourInt, 0)
+      .setStrokeStyle(1.5, colourInt, 0.48)
+      .setAngle(45);
+
     const outerPulse = this.add
       .circle(this.scale.width / 2, 174, 38, colourInt, 0)
-      .setStrokeStyle(1.5, colourInt, 0.45);
+      .setStrokeStyle(2, colourInt, 0.55);
 
     const letter = this.add
       .text(
@@ -265,27 +270,38 @@ export class ResultsScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     if (!prefersReducedMotion() && this.tweens) {
-      ring.setScale(0.35);
-      letter.setScale(0.35);
+      ring.setScale(0.3);
+      letter.setScale(0.3);
       outerPulse.setScale(0.6).setAlpha(0);
       this.tweens.add({
         targets: [ring, letter],
         scale: 1,
-        duration: 420,
+        duration: 440,
         delay: 80,
         ease: 'Back.easeOut'
       });
       this.tweens.add({
+        targets: outerOrbit,
+        angle: 405,
+        duration: 12000,
+        repeat: -1,
+        ease: 'Linear'
+      });
+      this.tweens.add({
         targets: outerPulse,
-        scale: { from: 0.92, to: 1.24 },
-        alpha: { from: 0.55, to: 0 },
-        duration: 1600,
-        delay: 320,
+        scale: { from: 0.9, to: 1.55 },
+        alpha: { from: 0.72, to: 0 },
+        duration: 1450,
+        delay: 260,
         repeat: -1,
         ease: 'Sine.easeOut'
       });
       if (this.result.completed) {
-        createBurstParticles(this, this.scale.width / 2, 174, colourInt, 14);
+        createBurstParticles(this, this.scale.width / 2, 174, colourInt, 20);
+        this.time?.delayedCall?.(260, () => {
+          createBurstParticles(this, this.scale.width / 2 - 140, 120, COLOURS.cyan, 14);
+          createBurstParticles(this, this.scale.width / 2 + 140, 120, COLOURS.purple, 14);
+        });
       }
     }
   }

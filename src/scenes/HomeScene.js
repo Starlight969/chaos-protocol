@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLOURS, SCENE_KEYS, MAX_CLASSIC_LEVEL } from '../config/constants.js';
 import { GAME_MODES } from '../modes/GameModeConfig.js';
 import {
+  addTitleGlitchLoop,
   animateEntrance,
   bindClickRipple,
   createAnimatedBar,
@@ -9,6 +10,7 @@ import {
   createCursorHalo,
   createGridBackground,
   createSceneFadeIn,
+  createSweepAccent,
   formatLevelId,
   formatScore,
   pulseButton
@@ -37,6 +39,7 @@ export class HomeScene extends Phaser.Scene {
     attachAudioUnlock(this);
     playAmbience(AMBIENCE_TRACKS.menu);
     createGridBackground(this, 0.32);
+    this.createHeroReactor();
     this.createAmbientParticles();
     this.createHero();
     this.createNavigation();
@@ -46,25 +49,77 @@ export class HomeScene extends Phaser.Scene {
     if (graphicsQualityLevel() !== 'low') createAmbientCornerFrame(this);
   }
 
+  createHeroReactor() {
+    if (prefersReducedMotion() || graphicsQualityLevel() === 'low') return;
+    const cx = 292;
+    const cy = 278;
+
+    const outerRing = this.add.circle(cx, cy, 178, COLOURS.purple, 0.025)
+      .setStrokeStyle(1.5, COLOURS.purple, 0.28);
+    const orbitFrame = this.add.rectangle(cx, cy, 240, 240, COLOURS.cyan, 0)
+      .setStrokeStyle(1, COLOURS.cyan, 0.22)
+      .setAngle(45);
+    const innerRing = this.add.rectangle(cx, cy, 168, 168, COLOURS.purple, 0)
+      .setStrokeStyle(1.5, COLOURS.purple, 0.25)
+      .setAngle(18);
+    const pulseDot = this.add.circle(cx + 178, cy, 4, COLOURS.cyan, 0.85);
+
+    this.tweens.add({
+      targets: outerRing,
+      scale: { from: 0.94, to: 1.07 },
+      alpha: { from: 0.45, to: 0.9 },
+      duration: 2800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
+    });
+    this.tweens.add({
+      targets: orbitFrame,
+      angle: 405,
+      duration: 18000,
+      repeat: -1,
+      ease: 'Linear'
+    });
+    this.tweens.add({
+      targets: innerRing,
+      angle: -342,
+      duration: 13000,
+      repeat: -1,
+      ease: 'Linear'
+    });
+    const orbitState = { t: 0 };
+    this.tweens.add({
+      targets: orbitState,
+      t: Math.PI * 2,
+      duration: 6400,
+      repeat: -1,
+      ease: 'Linear',
+      onUpdate: () => {
+        pulseDot.x = cx + Math.cos(orbitState.t) * 178;
+        pulseDot.y = cy + Math.sin(orbitState.t) * 178;
+      }
+    });
+  }
+
   createAmbientParticles() {
     if (!particlesAllowed()) return;
 
     const dots = [];
-    for (let index = 0; index < 18; index += 1) {
+    for (let index = 0; index < 26; index += 1) {
       const dot = this.add.circle(
         Phaser.Math.Between(36, this.scale.width - 36),
         Phaser.Math.Between(40, this.scale.height - 40),
-        Phaser.Math.Between(1, 3),
-        index % 2 === 0 ? COLOURS.cyan : COLOURS.purple,
-        0.34
+        Phaser.Math.Between(1.5, 3.5),
+        index % 3 === 0 ? COLOURS.cyan : index % 3 === 1 ? COLOURS.purple : COLOURS.danger,
+        0.42
       );
-      dots.push({ dot, baseX: dot.x, baseY: dot.y, factor: (index % 3) + 1 });
+      dots.push({ dot, baseX: dot.x, baseY: dot.y, factor: (index % 4) + 1 });
 
       this.tweens.add({
         targets: dot,
-        y: dot.y + Phaser.Math.Between(-20, 20),
+        y: dot.y + Phaser.Math.Between(-30, 30),
         alpha: 0.08,
-        duration: Phaser.Math.Between(2200, 4200),
+        duration: Phaser.Math.Between(1700, 3400),
         yoyo: true,
         repeat: -1,
         ease: 'Sine.easeInOut'
@@ -74,9 +129,8 @@ export class HomeScene extends Phaser.Scene {
     if (!prefersReducedMotion() && this.input?.on) {
       const onMove = (pointer) => {
         const nx = pointer.x / Math.max(1, this.scale.width) - 0.5;
-        const ny = pointer.y / Math.max(1, this.scale.height) - 0.5;
         for (const item of dots) {
-          item.dot.x = item.baseX + nx * item.factor * 10;
+          item.dot.x = item.baseX + nx * item.factor * 12;
         }
       };
       this.input.on('pointermove', onMove);
@@ -136,6 +190,8 @@ export class HomeScene extends Phaser.Scene {
     const card = this.add.rectangle(318, 510, 420, 126, COLOURS.backgroundSecondary, 0.9)
       .setStrokeStyle(1, COLOURS.purple, 0.65);
 
+    const statusSweep = createSweepAccent(this, 318, 448, 418, COLOURS.purple);
+
     const statusEyebrow = this.add.text(126, 462, 'CAMPAIGN STATUS', {
       fontFamily: 'monospace',
       fontSize: '11px',
@@ -194,12 +250,17 @@ export class HomeScene extends Phaser.Scene {
 
       this.tweens.add({
         targets: titleSub,
-        alpha: { from: 0.85, to: 1 },
-        duration: 1800,
+        alpha: { from: 0.78, to: 1 },
+        duration: 1300,
         yoyo: true,
         repeat: -1,
-        delay: 600,
+        delay: 420,
         ease: 'Sine.easeInOut'
+      });
+
+      this.time?.delayedCall?.(480, () => {
+        addTitleGlitchLoop(this, titleMain, 2400);
+        addTitleGlitchLoop(this, titleSub, 3300);
       });
     }
 
@@ -208,8 +269,8 @@ export class HomeScene extends Phaser.Scene {
       titleMain,
       titleSub,
       tagline,
-      [card, statusEyebrow, statusLevel, progressBar.track, progressBar.fill, statusRuns, statusHint]
-    ], { offsetX: -14, offsetY: 0, duration: 300, stagger: 55 });
+      [card, statusSweep, statusEyebrow, statusLevel, progressBar.track, progressBar.fill, statusRuns, statusHint]
+    ], { offsetX: -18, offsetY: 0, duration: 320, stagger: 52 });
   }
 
   createNavigation() {
@@ -229,7 +290,7 @@ export class HomeScene extends Phaser.Scene {
     const panel = this.add.rectangle(710, 365, 390, 548, COLOURS.backgroundSecondary, 0.84)
       .setStrokeStyle(1, COLOURS.purple, 0.5);
 
-    const panelTopAccent = this.add.rectangle(710, 92, 390, 2, COLOURS.cyan, 0.72);
+    const panelTopAccent = createSweepAccent(this, 710, 92, 388, COLOURS.cyan);
 
     const terminalTitle = this.add.text(710, 118, 'MAIN TERMINAL', {
       fontFamily: 'monospace',

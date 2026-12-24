@@ -12,12 +12,14 @@ import {
   createDailyChallenge
 } from '../modes/ModeRuntime.js';
 import {
+  addTitleGlitchLoop,
   animateEntrance,
   bindClickRipple,
   createButton,
   createCursorHalo,
   createGridBackground,
   createSceneFadeIn,
+  createSweepAccent,
   formatScore,
   pulseButton
 } from '../ui/uiFactory.js';
@@ -120,7 +122,7 @@ export class MenuScene extends Phaser.Scene {
 
     for (
       let index = 0;
-      index < 20;
+      index < 26;
       index += 1
     ) {
       const circle = this.add.circle(
@@ -133,21 +135,23 @@ export class MenuScene extends Phaser.Scene {
           this.scale.height - 40
         ),
         Phaser.Math.Between(2, 5),
-        index % 2 === 0
+        index % 3 === 0
           ? COLOURS.cyan
-          : COLOURS.purple,
-        0.35
+          : index % 3 === 1
+            ? COLOURS.purple
+            : COLOURS.danger,
+        0.4
       );
 
       this.tweens.add({
         targets: circle,
         y:
           circle.y +
-          Phaser.Math.Between(-24, 24),
-        alpha: 0.1,
+          Phaser.Math.Between(-34, 34),
+        alpha: 0.08,
         duration: Phaser.Math.Between(
-          1800,
-          3600
+          1500,
+          3000
         ),
         yoyo: true,
         repeat: -1,
@@ -157,7 +161,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   createTitle() {
-    this.add
+    const title = this.add
       .text(
         this.scale.width / 2 + 24,
         68,
@@ -172,7 +176,9 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    this.add
+    const sweep = createSweepAccent(this, this.scale.width / 2 + 24, 96, 360, COLOURS.cyan);
+
+    const eyebrow = this.add
       .text(
         this.scale.width / 2,
         124,
@@ -186,7 +192,7 @@ export class MenuScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    this.add
+    const sub = this.add
       .text(
         this.scale.width / 2,
         152,
@@ -198,6 +204,17 @@ export class MenuScene extends Phaser.Scene {
         }
       )
       .setOrigin(0.5);
+
+    if (!prefersReducedMotion() && this.tweens) {
+      this.time?.delayedCall?.(350, () => {
+        addTitleGlitchLoop(this, title, 2800);
+      });
+      animateEntrance(this, [[title, sweep], eyebrow, sub], {
+        offsetY: -12,
+        duration: 280,
+        stagger: 45
+      });
+    }
   }
 
   createModeGrid() {
