@@ -16,7 +16,7 @@ export const dejaVu = {
 
     const triggerFlicker = () => {
       const overlay = scene.add
-        .rectangle(480, 375, 960, 720, 0x8b5cf6, 0)
+        .rectangle(480, 360, 960, 720, 0x8b5cf6, 0)
         .setDepth(50);
 
       state.ghosts.push(overlay);
@@ -39,14 +39,14 @@ export const dejaVu = {
       });
 
       const stamp = scene.add
-        .text(480, 375, 'DEJA VU', {
+        .text(480, 360, 'DEJA VU', {
           fontFamily: 'monospace',
           fontSize: '52px',
           fontStyle: 'bold',
-          color: '#8b5cf6',
-          alpha: 0
+          color: '#8b5cf6'
         })
         .setOrigin(0.5)
+        .setAlpha(0)
         .setDepth(51);
 
       state.ghosts.push(stamp);
@@ -79,11 +79,12 @@ export const dejaVu = {
     context.chaosEngine?.trackEvent?.(state.flickerEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.flickerEvent?.remove(false);
     state.flickerEvent = null;
 
     for (const ghost of state.ghosts ?? []) {
+      context.scene?.tweens?.killTweensOf?.(ghost);
       ghost.destroy();
     }
 

@@ -33,10 +33,15 @@ export const shiftingBoundaries = {
       const dw = random.between(-state.maxShift * 0.5, state.maxShift * 0.5);
       const dh = random.between(-state.maxShift * 0.5, state.maxShift * 0.5);
 
-      bounds.x = Math.max(20, original.x + dx);
-      bounds.y = Math.max(20, original.y + dy);
-      bounds.width = Math.max(400, original.width + dw);
-      bounds.height = Math.max(300, original.height + dh);
+      const nextX = Math.max(24, Math.min(200, original.x + dx));
+      const nextY = Math.max(92, Math.min(180, original.y + dy));
+      const maxWidth = Math.max(400, 936 - nextX);
+      const maxHeight = Math.max(300, 660 - nextY);
+
+      bounds.x = nextX;
+      bounds.y = nextY;
+      bounds.width = Math.max(400, Math.min(maxWidth, original.width + dw));
+      bounds.height = Math.max(300, Math.min(maxHeight, original.height + dh));
 
       state.indicator.setPosition(
         bounds.x + bounds.width / 2,

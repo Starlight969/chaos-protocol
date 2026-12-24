@@ -19,7 +19,7 @@ export const rgbDistortion = {
 
     state.layers = channels.map(({ colour, blendMode }) => {
       const layer = scene.add
-        .rectangle(480, 375, 960, 720, colour, 0.065)
+        .rectangle(480, 360, 960, 720, colour, 0.065)
         .setBlendMode(blendMode)
         .setDepth(55);
 
@@ -33,7 +33,7 @@ export const rgbDistortion = {
         for (const layer of state.layers) {
           layer.setPosition(
             480 + random.between(-8, 8),
-            375 + random.between(-6, 6)
+            360 + random.between(-6, 6)
           );
         }
       }

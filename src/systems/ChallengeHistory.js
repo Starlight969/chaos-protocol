@@ -182,23 +182,36 @@ export class ChallengeHistory {
   }
 
   getRankedAttempts(challengeId) {
-    return this.getAttempts(challengeId).sort((first, second) =>
-      isBetter(first, second) ? -1 : 1
-    );
+    return this.getAttempts(challengeId).sort((first, second) => {
+      if (isBetter(first, second)) return -1;
+      if (isBetter(second, first)) return 1;
+      return 0;
+    });
   }
 
   getComparison(challengeId) {
-    const attempts = this.getRankedAttempts(challengeId);
-    const best = attempts[0] ?? null;
-    const latest = this.getAttempts(challengeId).at(-1) ?? null;
+    const rawAttempts = this.state.challenges[challengeId] ?? [];
+    const latestIndex = rawAttempts.length - 1;
+    let bestIndex = -1;
+    let bestEntry = null;
+
+    rawAttempts.forEach((attempt, index) => {
+      if (isBetter(attempt, bestEntry)) {
+        bestEntry = attempt;
+        bestIndex = index;
+      }
+    });
+
+    const best = bestEntry ? { ...bestEntry } : null;
+    const latest = latestIndex >= 0 ? { ...rawAttempts[latestIndex] } : null;
 
     return {
       challengeId,
       scope: 'local-device',
-      attemptCount: attempts.length,
+      attemptCount: rawAttempts.length,
       best,
       latest,
-      latestIsBest: Boolean(best && latest && best.recordedAt === latest.recordedAt),
+      latestIsBest: Boolean(best && latest && bestIndex === latestIndex),
       scoreGapToBest: best && latest ? best.score - latest.score : 0
     };
   }

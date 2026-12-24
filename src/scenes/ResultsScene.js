@@ -3,6 +3,8 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
+import { ACHIEVEMENT_DEFINITIONS } from '../systems/AchievementManager.js';
 import {
   getClassicLevel,
   getNextClassicLevel
@@ -17,7 +19,7 @@ import {
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
-import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import { AMBIENCE_TRACKS, playAmbience, playCue, SOUND_IDS } from '../systems/audioBridge.js';
 import { applySceneAtmosphere } from '../ui/effects.js';
 
 const gradeColours = Object.freeze({
@@ -58,7 +60,7 @@ export class ResultsScene extends Phaser.Scene {
       targetDurationSeconds:
         data.targetDurationSeconds ??
         null,
-      bonus: data.bonus ?? 0,
+      difficulty: data.difficulty ?? null,
       collisions:
         data.collisions ?? 0,
       mutationsSurvived:
@@ -83,6 +85,7 @@ export class ResultsScene extends Phaser.Scene {
     );
 
     createGridBackground(this, 0.3);
+    playAmbience(AMBIENCE_TRACKS.menu);
 
     const isClassic =
       this.result.modeId ===
@@ -254,7 +257,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const totalMutations =
       achievementResult
-        .totalMutations ?? 50;
+        .totalMutations ?? ALL_MUTATIONS.length;
 
     const unlockedCount =
       achievementResult
@@ -262,7 +265,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const totalAchievements =
       achievementResult
-        .totalAchievements ?? 5;
+        .totalAchievements ?? ACHIEVEMENT_DEFINITIONS.length;
 
     this.add
       .text(
@@ -284,15 +287,17 @@ export class ResultsScene extends Phaser.Scene {
 
     playCue(SOUND_IDS.achievement);
 
-    const bannerHeight =
-      34 + newlyUnlocked.length * 20;
+    const visibleBadges = newlyUnlocked.slice(0, 2);
+    const overflowCount = Math.max(0, newlyUnlocked.length - visibleBadges.length);
+    const lineCount = visibleBadges.length + (overflowCount > 0 ? 1 : 0);
+    const bannerHeight = 28 + lineCount * 16;
 
     this.add
       .rectangle(
         this.scale.width / 2,
-        268 + bannerHeight / 2 - 12,
+        254 + bannerHeight / 2,
         560,
-        bannerHeight,
+        Math.min(bannerHeight, 76),
         COLOURS.backgroundSecondary,
         0.96
       )
@@ -305,11 +310,11 @@ export class ResultsScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        268,
+        266,
         'ACHIEVEMENT UNLOCKED',
         {
           fontFamily: 'monospace',
-          fontSize: '11px',
+          fontSize: '10px',
           fontStyle: 'bold',
           color: '#fbbf24',
           letterSpacing: 3
@@ -317,22 +322,37 @@ export class ResultsScene extends Phaser.Scene {
       )
       .setOrigin(0.5);
 
-    newlyUnlocked.forEach(
+    visibleBadges.forEach(
       (achievement, index) => {
         this.add
           .text(
             this.scale.width / 2,
-            290 + index * 20,
+            284 + index * 16,
             `${achievement.name}  /  ${achievement.requirement}`,
             {
               fontFamily: 'monospace',
-              fontSize: '12px',
+              fontSize: '10px',
               color: '#f5f5f7'
             }
           )
           .setOrigin(0.5);
       }
     );
+
+    if (overflowCount > 0) {
+      this.add
+        .text(
+          this.scale.width / 2,
+          284 + visibleBadges.length * 16,
+          `+${overflowCount} MORE IN ACHIEVEMENTS`,
+          {
+            fontFamily: 'monospace',
+            fontSize: '9px',
+            color: '#fbbf24'
+          }
+        )
+        .setOrigin(0.5);
+    }
   }
 
   createResultPanel(level) {
@@ -394,7 +414,7 @@ export class ResultsScene extends Phaser.Scene {
               this.result.endlessPhase
             )
           : String(
-              level?.difficulty ?? 8
+              level?.difficulty ?? this.result.difficulty ?? 8
             ),
         '#f5f5f7'
       ]

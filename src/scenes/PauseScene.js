@@ -26,7 +26,7 @@ export class PauseScene extends Phaser.Scene {
         this.scale.width / 2,
         this.scale.height / 2,
         430,
-        300,
+        348,
         COLOURS.backgroundSecondary,
         0.98
       )
@@ -36,7 +36,7 @@ export class PauseScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        270,
+        246,
         'PROTOCOL PAUSED',
         {
           fontFamily: 'monospace',
@@ -52,7 +52,7 @@ export class PauseScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        312,
+        288,
         'The round timer is frozen.',
         {
           fontFamily: 'Arial',
@@ -65,7 +65,7 @@ export class PauseScene extends Phaser.Scene {
 
     const resume = createButton(this, {
       x: this.scale.width / 2,
-      y: 372,
+      y: 348,
       width: 260,
       height: 46,
       label: 'RESUME',
@@ -73,9 +73,19 @@ export class PauseScene extends Phaser.Scene {
       onClick: () => this.resumeGame()
     });
 
+    const restart = createButton(this, {
+      x: this.scale.width / 2,
+      y: 406,
+      width: 260,
+      height: 46,
+      label: 'RESTART',
+      accent: COLOURS.purple,
+      onClick: () => this.restartGame()
+    });
+
     const exit = createButton(this, {
       x: this.scale.width / 2,
-      y: 432,
+      y: 464,
       width: 260,
       height: 46,
       label: 'EXIT TO MENU',
@@ -83,7 +93,7 @@ export class PauseScene extends Phaser.Scene {
       onClick: () => this.exitToMenu()
     });
 
-    for (const button of [resume, exit]) {
+    for (const button of [resume, restart, exit]) {
       button.background.setDepth(102);
       button.labelText.setDepth(103);
     }
@@ -119,6 +129,15 @@ export class PauseScene extends Phaser.Scene {
     this.scene.resume(SCENE_KEYS.game);
 
     gameScene?.resumeRound?.();
+  }
+
+  restartGame() {
+    const gameScene = this.scene.get(SCENE_KEYS.game);
+    const restartData = gameScene?.restartData ?? {};
+
+    this.scene.stop();
+    this.scene.stop(SCENE_KEYS.game);
+    this.scene.start(SCENE_KEYS.game, restartData);
   }
 
   exitToMenu() {

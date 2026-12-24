@@ -3,6 +3,7 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
 import { CLASSIC_LEVELS } from '../levels/levelDefinitions.js';
 import { GAME_MODES } from '../modes/GameModeConfig.js';
 import {
@@ -12,6 +13,7 @@ import {
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -51,6 +53,8 @@ export class LevelSelectScene extends Phaser.Scene {
       }
     });
 
+    applySceneAtmosphere(this);
+
     this.escapeKey =
       this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.ESC
@@ -81,7 +85,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         this.scale.width / 2,
-        158,
+        156,
         `CAMPAIGN ${summary.completedCount}/${summary.totalLevels} COMPLETE   /   RUNS ${summary.runs}   /   CAREER BEST ${formatScore(
           summary.bestScore
         )}   /   TOP GRADE ${
@@ -100,7 +104,7 @@ export class LevelSelectScene extends Phaser.Scene {
   createLevelGrid(runtime) {
     const columns = 5;
     const cardWidth = 160;
-    const cardHeight = 198;
+    const cardHeight = 192;
     const gapX = 14;
     const gapY = 14;
 
@@ -112,7 +116,7 @@ export class LevelSelectScene extends Phaser.Scene {
       (this.scale.width - totalWidth) / 2 +
       cardWidth / 2;
 
-    const startY = 252;
+    const startY = 278;
 
     CLASSIC_LEVELS.forEach(
       (level, index) => {
@@ -270,12 +274,12 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     const poolSize =
-      level.mutationPool?.length ?? 50;
+      level.mutationPool?.length ?? ALL_MUTATIONS.length;
 
     this.add
       .text(
         x,
-        y + 32,
+        y + 30,
         unlocked
           ? `${level.durationSeconds}s / ${poolSize} MUTATIONS / STACK ${level.maxActiveMutations}`
           : `COMPLETE LEVEL ${formatLevelId(
@@ -299,12 +303,16 @@ export class LevelSelectScene extends Phaser.Scene {
       this.add
         .text(
           x,
-          y + 54,
+          y + 52,
           this.formatRecordLine(record),
           {
             fontFamily: 'monospace',
-            fontSize: '9px',
+            fontSize: '8px',
             fontStyle: 'bold',
+            align: 'center',
+            wordWrap: {
+              width: cardWidth - 12
+            },
             color:
               record &&
               record.attempts > 0
@@ -325,7 +333,11 @@ export class LevelSelectScene extends Phaser.Scene {
             attemptLine,
             {
               fontFamily: 'monospace',
-              fontSize: '8px',
+              fontSize: '7px',
+              align: 'center',
+              wordWrap: {
+                width: cardWidth - 12
+              },
               color: '#85869a'
             }
           )
@@ -336,7 +348,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const statusText = this.add
       .text(
         x,
-        y + 86,
+        y + 84,
         completed
           ? 'COMPLETE'
           : unlocked

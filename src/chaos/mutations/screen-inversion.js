@@ -10,28 +10,55 @@ export const screenInversion = {
 
   activate(context, state) {
     const scene = context.scene;
+    const camera = scene.cameras?.main;
     state.inverted = false;
+    state.fx = null;
+    state.overlay = null;
 
-    state.overlay = scene.add
-      .rectangle(480, 375, 960, 720, 0xffffff, 0)
-      .setDepth(60)
-      .setBlendMode(11);
+    const hasPostFx = typeof camera?.postFX?.addColorMatrix === 'function';
+    const isCanvasRenderer = scene.renderer?.type === 1;
+
+    if (hasPostFx) {
+      const fx = camera.postFX.addColorMatrix();
+      fx.reset?.();
+      state.fx = fx;
+    } else {
+      state.overlay = scene.add
+        .rectangle(480, 360, 960, 720, isCanvasRenderer ? 0xffffff : 0x22d3ee, 0)
+        .setDepth(60)
+        .setBlendMode(isCanvasRenderer ? 11 : 1);
+    }
 
     state.cycleEvent = scene.time.addEvent({
       delay: 1100,
       repeat: -1,
       callback: () => {
         state.inverted = !state.inverted;
-        state.overlay.setAlpha(state.inverted ? 1 : 0);
+
+        if (state.fx) {
+          if (state.inverted) {
+            state.fx.negative?.();
+          } else {
+            state.fx.reset?.();
+          }
+        } else if (state.overlay) {
+          state.overlay.setAlpha(state.inverted ? (isCanvasRenderer ? 1 : 0.28) : 0);
+        }
       }
     });
 
     context.chaosEngine?.trackEvent?.(state.cycleEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.cycleEvent?.remove(false);
     state.cycleEvent = null;
+
+    if (state.fx) {
+      context.scene?.cameras?.main?.postFX?.remove?.(state.fx);
+      state.fx = null;
+    }
+
     state.overlay?.destroy();
     state.overlay = null;
   }

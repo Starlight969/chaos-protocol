@@ -17,6 +17,7 @@ import {
   createGridBackground,
   createHeading
 } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 const PAGE_SIZE = 7;
 
@@ -69,6 +70,8 @@ export class CustomChaosScene extends Phaser.Scene {
     this.renderMutationPage();
     this.updateValidation();
 
+    applySceneAtmosphere(this);
+
     this.escapeKey =
       this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.ESC
@@ -92,7 +95,7 @@ export class CustomChaosScene extends Phaser.Scene {
       ['control', 'CONTROL'],
       ['physics', 'PHYSICS'],
       ['visual', 'VISUAL'],
-      ['environmental', 'ENVIRONMENT'],
+      ['environmental', 'ARENA'],
       ['deception', 'DECEPTION']
     ];
 
@@ -101,8 +104,8 @@ export class CustomChaosScene extends Phaser.Scene {
         createButton(this, {
           x: 118 + index * 145,
           y: 150,
-          width: 132,
-          height: 34,
+          width: 136,
+          height: 36,
           label,
           accent:
             id === 'all'
@@ -508,7 +511,7 @@ export class CustomChaosScene extends Phaser.Scene {
     );
 
     this.selectionText?.setText(
-      `${this.selectedIds.size} / 50 MUTATIONS SELECTED`
+      `${this.selectedIds.size} / ${ALL_MUTATIONS.length} MUTATIONS SELECTED`
     );
 
     this.validationText
@@ -523,11 +526,15 @@ export class CustomChaosScene extends Phaser.Scene {
           : '#ff416c'
       );
 
-    this.startButton?.labelText.setColor(
-      result.valid
-        ? '#f5f5f7'
-        : '#5f6072'
-    );
+    if (typeof this.startButton?.setEnabled === 'function') {
+      this.startButton.setEnabled(result.valid);
+    } else {
+      this.startButton?.labelText.setColor(
+        result.valid
+          ? '#f5f5f7'
+          : '#5f6072'
+      );
+    }
 
     return result;
   }

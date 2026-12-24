@@ -9,12 +9,22 @@ export const iceAge = {
   maxDifficulty: 10,
 
   activate(context, state) {
-    const body = context.player.body;
+    const player = context.player;
+    const body = player.body;
     state.previousDrag = body.drag.x;
-    body.setDrag(18);
+    if (typeof player.setDragModifier === 'function') {
+      player.setDragModifier('ice-age', 18);
+    } else {
+      body.setDrag(18);
+    }
   },
 
   deactivate(context, state) {
-    context.player.body.setDrag(state.previousDrag ?? 820);
+    const player = context.player;
+    if (typeof player.clearDragModifier === 'function') {
+      player.clearDragModifier('ice-age');
+    } else {
+      player.body.setDrag(state.previousDrag ?? 820);
+    }
   }
 };

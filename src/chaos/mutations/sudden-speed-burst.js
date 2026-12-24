@@ -22,7 +22,15 @@ export const suddenSpeedBurst = {
       }
 
       const angle = random.between(0, Math.PI * 2);
-      const force = random.between(540, 820);
+      const force = random.between(480, 620);
+
+      if (typeof player.setMaxSpeedModifier === 'function') {
+        player.setMaxSpeedModifier('sudden-speed-burst', force);
+        const restoreEvent = scene.time.delayedCall(450, () => {
+          player.clearMaxSpeedModifier?.('sudden-speed-burst');
+        });
+        context.chaosEngine?.trackEvent?.(restoreEvent, state);
+      }
 
       player.body.velocity.x = Math.cos(angle) * force;
       player.body.velocity.y = Math.sin(angle) * force;
@@ -43,6 +51,8 @@ export const suddenSpeedBurst = {
       });
 
       if (state.label?.active) {
+        scene.tweens?.killTweensOf?.(state.label);
+        state.label.setAlpha?.(1);
         state.label.setText('BURST!');
 
         scene.tweens.add({
@@ -81,11 +91,16 @@ export const suddenSpeedBurst = {
     context.chaosEngine?.trackEvent?.(state.burstEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.burstEvent?.remove(false);
     state.burstEvent = null;
 
-    state.label?.destroy();
-    state.label = null;
+    context.player?.clearMaxSpeedModifier?.('sudden-speed-burst');
+
+    if (state.label) {
+      context.scene?.tweens?.killTweensOf?.(state.label);
+      state.label.destroy();
+      state.label = null;
+    }
   }
 };

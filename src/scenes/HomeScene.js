@@ -139,9 +139,8 @@ export class HomeScene extends Phaser.Scene {
       fontFamily: 'monospace',
       fontSize: '8px',
       color: '#85869a',
-      letterSpacing: 2,
-      alpha: 0.68
-    }).setOrigin(0.5);
+      letterSpacing: 2
+    }).setOrigin(0.5).setAlpha(0.68);
   }
 
   createNavigation() {

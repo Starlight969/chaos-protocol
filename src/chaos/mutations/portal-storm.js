@@ -31,7 +31,7 @@ export const portalStorm = {
         .circle(px, py, 16, 0x22d3ee, 0.55)
         .setDepth(7);
 
-      scene.tweens.add({
+      const outerTween = scene.tweens.add({
         targets: outer,
         scale: 1.18,
         duration: 700 + index * 120,
@@ -40,7 +40,7 @@ export const portalStorm = {
         ease: 'Sine.easeInOut'
       });
 
-      scene.tweens.add({
+      const innerTween = scene.tweens.add({
         targets: inner,
         alpha: 0.2,
         duration: 500 + index * 90,
@@ -49,8 +49,26 @@ export const portalStorm = {
         ease: 'Sine.easeInOut'
       });
 
-      state.portals.push({ outer, inner, x: px, y: py });
+      state.portals.push({ outer, inner, outerTween, innerTween, x: px, y: py });
     }
+
+    const pickSafeDestination = () => {
+      const hazards = context.obstacleManager?.group?.getChildren?.() ?? [];
+      let bestX = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
+      let bestY = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const cx = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
+        const cy = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+        const nearPortal = state.portals.some((p) => Math.hypot(cx - p.x, cy - p.y) < 70);
+        const nearHazard = hazards.some((h) => h?.active && Math.hypot(cx - h.x, cy - h.y) < 90);
+        bestX = cx;
+        bestY = cy;
+        if (!nearPortal && !nearHazard) break;
+      }
+
+      return { x: bestX, y: bestY };
+    };
 
     state.checkEvent = scene.time.addEvent({
       delay: 48,
@@ -73,8 +91,9 @@ export const portalStorm = {
           if (Math.hypot(dx, dy) <= 32) {
             state.lastTeleportAt = now;
 
-            const destX = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
-            const destY = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+            const dest = pickSafeDestination();
+            const destX = dest.x;
+            const destY = dest.y;
 
             context.player.container.setPosition(destX, destY);
             context.player.body.velocity.x = 0;
@@ -102,11 +121,15 @@ export const portalStorm = {
     context.chaosEngine?.trackEvent?.(state.checkEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.checkEvent?.remove(false);
     state.checkEvent = null;
 
     for (const portal of state.portals ?? []) {
+      portal.outerTween?.stop?.();
+      portal.innerTween?.stop?.();
+      if (portal.outer) context.scene?.tweens?.killTweensOf?.(portal.outer);
+      if (portal.inner) context.scene?.tweens?.killTweensOf?.(portal.inner);
       portal.outer?.destroy();
       portal.inner?.destroy();
     }

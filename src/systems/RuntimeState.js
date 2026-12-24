@@ -582,7 +582,21 @@ export class RuntimeState {
         typeof parsed === 'object' &&
         !Array.isArray(parsed)
       ) {
-        this.modeBests = parsed;
+        const cleaned = {};
+
+        for (const [modeId, entry] of Object.entries(parsed)) {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+            continue;
+          }
+
+          cleaned[modeId] = {
+            score: toCount(entry.score),
+            survivalMs: toPositive(entry.survivalMs),
+            completed: entry.completed === true
+          };
+        }
+
+        this.modeBests = cleaned;
       }
     } catch {
       this.modeBests = {};

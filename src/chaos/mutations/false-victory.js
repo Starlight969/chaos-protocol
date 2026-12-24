@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from '../../ui/effects.js';
+
 export const falseVictory = {
   id: 'false-victory',
   name: 'FALSE VICTORY',
@@ -12,18 +14,18 @@ export const falseVictory = {
     const scene = context.scene;
 
     state.overlay = scene.add
-      .rectangle(480, 375, 960, 720, 0x08090d, 0)
+      .rectangle(480, 360, 960, 720, 0x08090d, 0)
       .setDepth(78);
 
     state.panel = scene.add
-      .rectangle(480, 375, 520, 220, 0x151722, 0.97)
+      .rectangle(480, 360, 500, 180, 0x151722, 0.72)
       .setStrokeStyle(3, 0x35f2a6, 0.9)
       .setDepth(79);
 
     state.victoryText = scene.add
-      .text(480, 318, 'PROTOCOL COMPLETE', {
+      .text(480, 314, 'PROTOCOL COMPLETE', {
         fontFamily: 'monospace',
-        fontSize: '28px',
+        fontSize: '26px',
         fontStyle: 'bold',
         color: '#35f2a6',
         letterSpacing: 3
@@ -32,9 +34,9 @@ export const falseVictory = {
       .setDepth(80);
 
     state.subText = scene.add
-      .text(480, 362, 'CALCULATING SCORE...', {
+      .text(480, 356, 'CALCULATING SCORE...', {
         fontFamily: 'monospace',
-        fontSize: '14px',
+        fontSize: '13px',
         color: '#85869a',
         letterSpacing: 2
       })
@@ -42,9 +44,9 @@ export const falseVictory = {
       .setDepth(80);
 
     state.warningText = scene.add
-      .text(480, 418, '', {
+      .text(480, 404, '', {
         fontFamily: 'monospace',
-        fontSize: '13px',
+        fontSize: '12px',
         color: '#ff416c',
         letterSpacing: 1
       })
@@ -53,7 +55,7 @@ export const falseVictory = {
 
     scene.tweens.add({
       targets: state.overlay,
-      alpha: 0.55,
+      alpha: 0.25,
       duration: 180,
       ease: 'Sine.easeOut'
     });
@@ -71,7 +73,9 @@ export const falseVictory = {
             ease: 'Sine.easeOut'
           });
 
-          scene.cameras.main.flash(120, 255, 65, 108, false);
+          if (!prefersReducedMotion()) {
+            scene.cameras.main.flash(120, 255, 65, 108, false);
+          }
         }
       }
     });
@@ -79,23 +83,21 @@ export const falseVictory = {
     context.chaosEngine?.trackEvent?.(state.revealEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.revealEvent?.remove(false);
     state.revealEvent = null;
 
-    state.overlay?.destroy();
+    for (const item of [state.overlay, state.panel, state.victoryText, state.subText, state.warningText]) {
+      if (item) {
+        context.scene?.tweens?.killTweensOf?.(item);
+        item.destroy();
+      }
+    }
+
     state.overlay = null;
-
-    state.panel?.destroy();
     state.panel = null;
-
-    state.victoryText?.destroy();
     state.victoryText = null;
-
-    state.subText?.destroy();
     state.subText = null;
-
-    state.warningText?.destroy();
     state.warningText = null;
   }
 };

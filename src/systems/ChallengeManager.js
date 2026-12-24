@@ -8,6 +8,7 @@ import {
   GAME_MODES
 } from '../modes/GameModeConfig.js';
 import {
+  hasCompatibleStack,
   hashSeed
 } from '../modes/ModeRuntime.js';
 import {
@@ -279,6 +280,17 @@ function createChallengeCore(
   ) {
     throw new Error(
       'maxActiveMutations cannot exceed the mutation pool size.'
+    );
+  }
+
+  if (
+    !hasCompatibleStack(
+      mutationIds,
+      maxActiveMutations
+    )
+  ) {
+    throw new Error(
+      `The selected mutation pool cannot form a compatible stack of ${maxActiveMutations}.`
     );
   }
 

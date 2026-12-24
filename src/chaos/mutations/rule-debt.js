@@ -10,28 +10,35 @@ export const ruleDebt = {
 
   activate(context, state) {
     const scene = context.scene;
+    const scoreManager = context.scoreManager ?? scene?.scoreManager ?? null;
 
-    state.previousPenaltyMultiplier = context.scoreManager?.collisionPenaltyMultiplier ?? null;
+    state.scoreManager = scoreManager;
+    state.previousPenaltyMultiplier =
+      scoreManager && 'collisionPenaltyMultiplier' in scoreManager
+        ? scoreManager.collisionPenaltyMultiplier
+        : null;
     state.patchedGameScene = null;
 
-    const gameScene = context.scene;
+    if (scoreManager && 'collisionPenaltyMultiplier' in scoreManager) {
+      scoreManager.collisionPenaltyMultiplier = 2;
+    }
 
-    if (gameScene?.score !== undefined) {
-      state.originalHandleCollision = gameScene.handlePlayerHazardCollision;
+    if (scene?.score !== undefined && typeof scene.handlePlayerHazardCollision === 'function') {
+      state.originalHandleCollision = scene.handlePlayerHazardCollision;
 
-      gameScene.handlePlayerHazardCollision = (hazard) => {
+      scene.handlePlayerHazardCollision = (hazard) => {
         if (state.originalHandleCollision) {
-          const scoreBefore = gameScene.score;
-          state.originalHandleCollision.call(gameScene, hazard);
-          const delta = scoreBefore - gameScene.score;
+          const scoreBefore = scene.score;
+          state.originalHandleCollision.call(scene, hazard);
+          const delta = scoreBefore - scene.score;
 
           if (delta > 0) {
-            gameScene.score = Math.max(0, gameScene.score - delta);
+            scene.score = Math.max(0, scene.score - delta);
           }
         }
       };
 
-      state.patchedGameScene = gameScene;
+      state.patchedGameScene = scene;
     }
 
     state.banner = scene.add
@@ -58,7 +65,7 @@ export const ruleDebt = {
       repeat: 9,
       callback: () => {
         if (state.banner?.active) {
-          const remaining = 10 - (state.countEvent?.getRepeatCount?.() ?? 0);
+          const remaining = state.countEvent?.getRepeatCount?.() ?? 0;
           state.banner.setText(`RULE DEBT: DOUBLE PENALTY — ${remaining}s`);
         }
       }
@@ -76,6 +83,12 @@ export const ruleDebt = {
 
     state.banner?.destroy();
     state.banner = null;
+
+    if (state.scoreManager && state.previousPenaltyMultiplier !== null) {
+      state.scoreManager.collisionPenaltyMultiplier = state.previousPenaltyMultiplier;
+    }
+    state.scoreManager = null;
+    state.previousPenaltyMultiplier = null;
 
     if (state.patchedGameScene && state.originalHandleCollision) {
       state.patchedGameScene.handlePlayerHazardCollision = state.originalHandleCollision;

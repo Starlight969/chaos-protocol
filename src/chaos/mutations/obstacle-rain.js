@@ -30,13 +30,21 @@ export const obstacleRain = {
       drop.body.setImmovable(true);
       drop.body.setVelocity(0, random.between(160, 310));
 
-      const collider = scene.physics.add.overlap(
+      let collider = null;
+      const disposeDrop = () => {
+        collider?.destroy?.();
+        if (drop.active) {
+          drop.destroy();
+        }
+      };
+
+      collider = scene.physics.add.overlap(
         context.player.container,
         drop,
         () => {
           if (drop.active) {
             context.onMutationCollision?.();
-            drop.destroy();
+            disposeDrop();
           }
         }
       );
@@ -44,11 +52,7 @@ export const obstacleRain = {
       state.drops.push(drop);
       state.colliders.push(collider);
 
-      const cleanupEvent = scene.time.delayedCall(3200, () => {
-        if (drop.active) {
-          drop.destroy();
-        }
-      });
+      const cleanupEvent = scene.time.delayedCall(3200, disposeDrop);
 
       context.chaosEngine?.trackEvent?.(cleanupEvent, state);
     };

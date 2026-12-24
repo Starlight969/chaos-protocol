@@ -70,7 +70,6 @@ export const keyboardRoulette = {
         return raw;
       }
 
-      const remapped = directions[state.remap.up];
       const mx = raw.x !== 0 ? raw.x : 0;
       const my = raw.y !== 0 ? raw.y : 0;
 

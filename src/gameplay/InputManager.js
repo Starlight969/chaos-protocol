@@ -23,6 +23,8 @@ export class InputManager {
     this.inputHistory = [];
     this.lastRawVector = { x: 0, y: 0 };
     this.stickyVector = { x: 0, y: 0 };
+    this.accelerationModifiers = new Map();
+    this.invertedModifiers = new Map();
   }
 
   create() {
@@ -252,13 +254,6 @@ export class InputManager {
     const ySign = vector.y >= 0 ? 1 : -1;
     const diagonal = Math.SQRT1_2;
 
-    if (Math.abs(vector.x) > Math.abs(vector.y)) {
-      return {
-        x: xSign * diagonal,
-        y: ySign * diagonal
-      };
-    }
-
     return {
       x: xSign * diagonal,
       y: ySign * diagonal
@@ -276,6 +271,45 @@ export class InputManager {
       x: vector.x / magnitude,
       y: vector.y / magnitude
     };
+  }
+
+  setAccelerationModifier(id, value) {
+    this.accelerationModifiers.set(id, value);
+    this.recomputeAcceleration();
+  }
+
+  clearAccelerationModifier(id) {
+    this.accelerationModifiers.delete(id);
+    this.recomputeAcceleration();
+  }
+
+  recomputeAcceleration() {
+    let next = null;
+    for (const value of this.accelerationModifiers.values()) {
+      next = value;
+    }
+    this.accelerationOverride = next;
+  }
+
+  setInvertedModifier(id, value) {
+    this.invertedModifiers.set(id, Boolean(value));
+    this.recomputeInverted();
+  }
+
+  clearInvertedModifier(id) {
+    this.invertedModifiers.delete(id);
+    this.recomputeInverted();
+  }
+
+  recomputeInverted() {
+    let inverted = false;
+    for (const value of this.invertedModifiers.values()) {
+      if (value) {
+        inverted = true;
+        break;
+      }
+    }
+    this.inverted = inverted;
   }
 
   getAcceleration() {
@@ -296,6 +330,8 @@ export class InputManager {
     this.inputHistory = [];
     this.lastRawVector = { x: 0, y: 0 };
     this.stickyVector = { x: 0, y: 0 };
+    this.accelerationModifiers.clear();
+    this.invertedModifiers.clear();
   }
 
   destroy() {

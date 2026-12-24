@@ -5,6 +5,7 @@ export class ArenaManager {
   constructor(scene, level) {
     this.scene = scene;
     this.level = level;
+    this.originalBounds = { ...ARENA_BOUNDS };
     this.bounds = { ...ARENA_BOUNDS };
   }
 
@@ -56,13 +57,15 @@ export class ArenaManager {
   }
 
   enforceBodyBounds(body, radius, bounce = 0.18) {
+    const bounceX = Math.max(bounce, body.bounce?.x ?? 0);
+    const bounceY = Math.max(bounce, body.bounce?.y ?? 0);
     const minX = this.bounds.x + radius;
     const maxX = this.bounds.x + this.bounds.width - radius;
     const minY = this.bounds.y + radius;
     const maxY = this.bounds.y + this.bounds.height - radius;
-    if (body.x < minX) { body.x = minX; body.velocity.x = Math.abs(body.velocity.x) * bounce; }
-    if (body.x > maxX) { body.x = maxX; body.velocity.x = -Math.abs(body.velocity.x) * bounce; }
-    if (body.y < minY) { body.y = minY; body.velocity.y = Math.abs(body.velocity.y) * bounce; }
-    if (body.y > maxY) { body.y = maxY; body.velocity.y = -Math.abs(body.velocity.y) * bounce; }
+    if (body.x < minX) { body.x = minX; body.velocity.x = Math.abs(body.velocity.x) * bounceX; }
+    if (body.x > maxX) { body.x = maxX; body.velocity.x = -Math.abs(body.velocity.x) * bounceX; }
+    if (body.y < minY) { body.y = minY; body.velocity.y = Math.abs(body.velocity.y) * bounceY; }
+    if (body.y > maxY) { body.y = maxY; body.velocity.y = -Math.abs(body.velocity.y) * bounceY; }
   }
 }

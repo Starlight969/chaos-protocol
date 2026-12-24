@@ -3,6 +3,7 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
 import {
   GAME_MODES,
   getGameModeConfig
@@ -146,15 +147,15 @@ export class MenuScene extends Phaser.Scene {
   createTitle() {
     this.add
       .text(
-        this.scale.width / 2,
-        78,
+        this.scale.width / 2 + 24,
+        68,
         'SELECT YOUR PROTOCOL',
         {
           fontFamily: 'monospace',
-          fontSize: '34px',
+          fontSize: '26px',
           fontStyle: 'bold',
           color: '#f5f5f7',
-          letterSpacing: 3
+          letterSpacing: 2
         }
       )
       .setOrigin(0.5);
@@ -329,7 +330,7 @@ export class MenuScene extends Phaser.Scene {
         unlockedCount: 0,
         totalAchievements: 5,
         discoveredMutationCount: 0,
-        totalMutations: 50
+        totalMutations: ALL_MUTATIONS.length
       };
 
     const progression =

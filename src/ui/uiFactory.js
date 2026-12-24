@@ -48,29 +48,34 @@ export function createButton(scene, config) {
       .setOrigin(0.5);
   }
 
-  if (enabled) {
+  let isEnabled = Boolean(enabled);
+
+  if (isEnabled) {
     background.setInteractive({
       useHandCursor: true
     });
-
-    background.on('pointerover', () => {
-      background.setFillStyle(COLOURS.panel, 1);
-      background.setStrokeStyle(2, COLOURS.cyan, 1);
-      labelText.setColor('#22d3ee');
-      playCue(SOUND_IDS.uiMove);
-    });
-
-    background.on('pointerout', () => {
-      background.setFillStyle(COLOURS.backgroundSecondary, 1);
-      background.setStrokeStyle(1, accent, 0.8);
-      labelText.setColor('#f5f5f7');
-    });
-
-    background.on('pointerdown', (...args) => {
-      playCue(SOUND_IDS.uiSelect);
-      onClick(...args);
-    });
   }
+
+  background.on('pointerover', () => {
+    if (!isEnabled) return;
+    background.setFillStyle(COLOURS.panel, 1);
+    background.setStrokeStyle(2, COLOURS.cyan, 1);
+    labelText.setColor('#22d3ee');
+    playCue(SOUND_IDS.uiMove);
+  });
+
+  background.on('pointerout', () => {
+    if (!isEnabled) return;
+    background.setFillStyle(COLOURS.backgroundSecondary, 1);
+    background.setStrokeStyle(1, accent, 0.8);
+    labelText.setColor('#f5f5f7');
+  });
+
+  background.on('pointerdown', (...args) => {
+    if (!isEnabled) return;
+    playCue(SOUND_IDS.uiSelect);
+    onClick(...args);
+  });
 
   return {
     background,
@@ -83,6 +88,19 @@ export function createButton(scene, config) {
 
     setDescription(value) {
       descriptionText?.setText(value);
+    },
+
+    setEnabled(next) {
+      isEnabled = Boolean(next);
+      background.setFillStyle(COLOURS.backgroundSecondary, isEnabled ? 1 : 0.5);
+      background.setStrokeStyle(1, accent, isEnabled ? 0.8 : 0.22);
+      labelText.setColor(isEnabled ? '#f5f5f7' : '#5f6072');
+      descriptionText?.setColor(isEnabled ? '#85869a' : '#4c4d5c');
+      if (isEnabled) {
+        background.setInteractive({ useHandCursor: true });
+      } else {
+        background.disableInteractive?.();
+      }
     }
   };
 }

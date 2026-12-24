@@ -9,17 +9,38 @@ export const movementMomentum = {
   maxDifficulty: 10,
 
   activate(context, state) {
-    const body = context.player.body;
+    const player = context.player;
+    const body = player.body;
 
     state.previousDrag = body.drag.x;
     state.previousAcceleration = context.inputManager.accelerationOverride;
 
-    body.setDrag(180);
-    context.inputManager.accelerationOverride = 1320;
+    if (typeof player.setDragModifier === 'function') {
+      player.setDragModifier('movement-momentum', 180);
+    } else {
+      body.setDrag(180);
+    }
+
+    if (typeof context.inputManager.setAccelerationModifier === 'function') {
+      context.inputManager.setAccelerationModifier('movement-momentum', 1320);
+    } else {
+      context.inputManager.accelerationOverride = 1320;
+    }
   },
 
   deactivate(context, state) {
-    context.player.body.setDrag(state.previousDrag ?? 820);
-    context.inputManager.accelerationOverride = state.previousAcceleration ?? null;
+    const player = context.player;
+
+    if (typeof player.clearDragModifier === 'function') {
+      player.clearDragModifier('movement-momentum');
+    } else {
+      player.body.setDrag(state.previousDrag ?? 820);
+    }
+
+    if (typeof context.inputManager.clearAccelerationModifier === 'function') {
+      context.inputManager.clearAccelerationModifier('movement-momentum');
+    } else {
+      context.inputManager.accelerationOverride = state.previousAcceleration ?? null;
+    }
   }
 };

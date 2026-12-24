@@ -3,6 +3,8 @@ import {
   COLOURS,
   SCENE_KEYS
 } from '../config/constants.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
+import { ACHIEVEMENT_DEFINITIONS } from '../systems/AchievementManager.js';
 import {
   CLASSIC_LEVELS
 } from '../levels/levelDefinitions.js';
@@ -17,6 +19,7 @@ import {
   formatLevelId,
   formatScore
 } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 const gradeColours = Object.freeze({
   S: '#fbbf24',
@@ -78,6 +81,8 @@ export class StatsScene extends Phaser.Scene {
     this.createLevelTable(runtime);
     this.createNavigation();
 
+    applySceneAtmosphere(this);
+
     this.escapeKey =
       this.input.keyboard.addKey(
         Phaser.Input.Keyboard.KeyCodes.ESC
@@ -111,9 +116,9 @@ export class StatsScene extends Phaser.Scene {
     const achievements =
       runtime?.getAchievementSummary?.() ?? {
         unlockedCount: 0,
-        totalAchievements: 5,
+        totalAchievements: ACHIEVEMENT_DEFINITIONS.length,
         discoveredMutationCount: 0,
-        totalMutations: 50
+        totalMutations: ALL_MUTATIONS.length
       };
 
     const completionRate =
@@ -224,7 +229,7 @@ export class StatsScene extends Phaser.Scene {
 
     rows.forEach(
       ([label, value, colour], index) => {
-        const y = 170 + index * 20;
+        const y = 186 + index * 19;
 
         this.add
           .text(78, y, label, {

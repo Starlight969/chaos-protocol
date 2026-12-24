@@ -41,6 +41,7 @@ import {
 import {
   applySceneAtmosphere,
   flashTint,
+  prefersReducedMotion,
   screenShakeAllowed,
   triggerGlitch
 } from '../ui/effects.js';
@@ -504,6 +505,7 @@ export class GameScene extends Phaser.Scene {
         context: {
           scene: this,
           player: this.player,
+          scoreManager: this.scoreManager,
           inputManager:
             this.inputManager,
           arenaManager:
@@ -953,13 +955,15 @@ export class GameScene extends Phaser.Scene {
       )
       .setColor('#ff416c');
 
-    this.cameras.main.flash(
-      140,
-      139,
-      92,
-      246,
-      false
-    );
+    if (!prefersReducedMotion()) {
+      this.cameras.main.flash(
+        140,
+        139,
+        92,
+        246,
+        false
+      );
+    }
   }
 
   showMutationWarning(mutation) {
@@ -977,18 +981,16 @@ export class GameScene extends Phaser.Scene {
       ARENA_BOUNDS.x +
       ARENA_BOUNDS.width / 2;
 
-    const centreY =
-      ARENA_BOUNDS.y +
-      ARENA_BOUNDS.height / 2;
+    const topY = ARENA_BOUNDS.y + 42;
 
     const panel = this.add
       .rectangle(
         centreX,
-        centreY - 60,
-        500,
-        110,
+        topY,
+        560,
+        66,
         COLOURS.backgroundSecondary,
-        0.96
+        0.92
       )
       .setStrokeStyle(
         2,
@@ -1000,11 +1002,11 @@ export class GameScene extends Phaser.Scene {
     const label = this.add
       .text(
         centreX,
-        centreY - 88,
+        topY - 21,
         'MUTATION INCOMING',
         {
           fontFamily: 'monospace',
-          fontSize: '12px',
+          fontSize: '10px',
           color: '#fbbf24',
           letterSpacing: 3
         }
@@ -1015,11 +1017,11 @@ export class GameScene extends Phaser.Scene {
     const nameText = this.add
       .text(
         centreX,
-        centreY - 60,
+        topY - 2,
         mutation.name,
         {
           fontFamily: 'monospace',
-          fontSize: '22px',
+          fontSize: '16px',
           fontStyle: 'bold',
           color: '#f5f5f7'
         }
@@ -1030,12 +1032,13 @@ export class GameScene extends Phaser.Scene {
     const descText = this.add
       .text(
         centreX,
-        centreY - 32,
+        topY + 18,
         mutation.description,
         {
           fontFamily: 'Arial',
-          fontSize: '13px',
-          color: '#85869a'
+          fontSize: '11px',
+          color: '#85869a',
+          wordWrap: { width: 536 }
         }
       )
       .setOrigin(0.5)
@@ -1048,13 +1051,15 @@ export class GameScene extends Phaser.Scene {
       descText
     };
 
-    this.cameras.main.flash(
-      80,
-      251,
-      191,
-      36,
-      false
-    );
+    if (!prefersReducedMotion()) {
+      this.cameras.main.flash(
+        80,
+        251,
+        191,
+        36,
+        false
+      );
+    }
 
     this.warningEvent =
       this.time.delayedCall(
@@ -1157,9 +1162,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   handlePlayerHazardCollision(hazard) {
-    playCue(SOUND_IDS.collision);
-    flashTint(this, COLOURS.danger);
-
     if (
       this.roundState !== 'running'
     ) {
@@ -1171,6 +1173,9 @@ export class GameScene extends Phaser.Scene {
     ) {
       return;
     }
+
+    playCue(SOUND_IDS.collision);
+    flashTint(this, COLOURS.danger);
 
     this.collisions += 1;
     this.scoreManager.recordCollision(1);
@@ -1192,15 +1197,8 @@ export class GameScene extends Phaser.Scene {
       );
     }
 
-    this.cameras.main.flash(
-      100,
-      255,
-      65,
-      108,
-      false
-    );
-
-    this.time.delayedCall(
+    this.integrityFlashEvent?.remove?.(false);
+    this.integrityFlashEvent = this.time.delayedCall(
       300,
       () => {
         if (
@@ -1281,7 +1279,6 @@ export class GameScene extends Phaser.Scene {
       this.idleAborted = true;
       this.statusText?.setText('PROTOCOL ABORTED / NO MOVEMENT DETECTED');
       this.statusText?.setColor('#ff416c');
-      playCue(SOUND_IDS.gameOver);
       this.finishRound(false);
       return;
     }
@@ -1321,12 +1318,25 @@ export class GameScene extends Phaser.Scene {
       window.CHAOS_PROTOCOL?.runtime;
 
     const previousBest =
-      runtime?.getModeBest(
-        this.mode.id
-      ) ?? {
-        score: 0,
-        survivalMs: 0
-      };
+      this.mode.id === GAME_MODES.classic
+        ? runtime?.getLevelRecord?.(this.level.id) ?? {
+            bestScore: 0,
+            bestSurvivalMs: 0
+          }
+        : runtime?.getModeBest?.(this.mode.id) ?? {
+            score: 0,
+            survivalMs: 0
+          };
+
+    const previousBestScore =
+      this.mode.id === GAME_MODES.classic
+        ? previousBest.bestScore ?? 0
+        : previousBest.score ?? 0;
+
+    const previousBestSurvivalMs =
+      this.mode.id === GAME_MODES.classic
+        ? previousBest.bestSurvivalMs ?? 0
+        : previousBest.survivalMs ?? 0;
 
     const result = {
       modeId: this.mode.id,
@@ -1351,8 +1361,8 @@ export class GameScene extends Phaser.Scene {
       friendChallenge: this.runConfig.friendChallenge ?? null,
       restartData: this.restartData,
       newBest:
-        breakdown.finalScore > previousBest.score ||
-        this.elapsedMs > previousBest.survivalMs
+        breakdown.finalScore > previousBestScore ||
+        (this.mode.id === GAME_MODES.endless && this.elapsedMs > previousBestSurvivalMs)
     };
 
     playCue(completed ? SOUND_IDS.victory : SOUND_IDS.gameOver);
@@ -1380,7 +1390,8 @@ export class GameScene extends Phaser.Scene {
       );
     }
 
-    this.time.delayedCall(
+    this.finishEvent?.remove?.(false);
+    this.finishEvent = this.time.delayedCall(
       220,
       () => {
         this.scene.start(
@@ -1397,6 +1408,12 @@ export class GameScene extends Phaser.Scene {
 
     this.countdownEvent?.remove(false);
     this.countdownEvent = null;
+
+    this.integrityFlashEvent?.remove?.(false);
+    this.integrityFlashEvent = null;
+
+    this.finishEvent?.remove?.(false);
+    this.finishEvent = null;
 
     this.destroyWarningPanel();
 

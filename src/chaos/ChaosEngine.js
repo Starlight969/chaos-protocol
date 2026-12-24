@@ -44,6 +44,7 @@ export class ChaosEngine {
 
     this.activeMutations = new Map();
     this.pendingEvents = new Set();
+    this.pendingMutationIds = new Set();
 
     this.onWarning = options.onWarning ?? (() => {});
     this.onActivate = options.onActivate ?? (() => {});
@@ -95,6 +96,7 @@ export class ChaosEngine {
     this.paused = false;
 
     this.clearPendingEvents();
+    this.pendingMutationIds.clear();
     this.deactivateAll();
     this.scheduler.resetHistory();
 
@@ -204,13 +206,20 @@ export class ChaosEngine {
       ...this.activeMutations.keys()
     ];
 
-    if (activeIds.length >= this.maxActive) {
+    const reservedIds = [
+      ...new Set([
+        ...activeIds,
+        ...this.pendingMutationIds
+      ])
+    ];
+
+    if (reservedIds.length >= this.maxActive) {
       this.scheduleNext();
       return;
     }
 
     const mutation = this.scheduler.pickNext(
-      activeIds,
+      reservedIds,
       this.difficulty,
       this.allowedMutationIds
     );
@@ -220,12 +229,14 @@ export class ChaosEngine {
       return;
     }
 
+    this.pendingMutationIds.add(mutation.id);
     this.onWarning(mutation);
 
     const warningEvent = this.scene.time.delayedCall(
       this.warningDurationMs,
       () => {
         this.untrackEvent(warningEvent);
+        this.pendingMutationIds.delete(mutation.id);
         this.activateMutation(mutation);
       }
     );
@@ -242,6 +253,23 @@ export class ChaosEngine {
       return;
     }
 
+    const activeIds = [
+      ...this.activeMutations.keys()
+    ];
+
+    if (activeIds.length >= this.maxActive) {
+      return;
+    }
+
+    if (
+      !this.compatibility.filterCompatible(
+        mutation.id,
+        activeIds
+      )
+    ) {
+      return;
+    }
+
     if (
       this.allowedMutationIds &&
       !this.allowedMutationIds.includes(mutation.id)
@@ -253,8 +281,13 @@ export class ChaosEngine {
       __events: []
     };
 
+    const activationContext = {
+      ...this.context,
+      addChaosEvent: (event) => this.trackEvent(event, state)
+    };
+
     try {
-      mutation.activate(this.context, state);
+      mutation.activate(activationContext, state);
     } catch (error) {
       console.error(
         `[ChaosEngine] Failed to activate "${mutation.id}":`,

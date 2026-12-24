@@ -9,12 +9,22 @@ export const zeroGravity = {
   maxDifficulty: 10,
 
   activate(context, state) {
-    const body = context.player.body;
+    const player = context.player;
+    const body = player.body;
     state.previousDrag = body.drag.x;
-    body.setDrag(0);
+    if (typeof player.setDragModifier === 'function') {
+      player.setDragModifier('zero-gravity', 0);
+    } else {
+      body.setDrag(0);
+    }
   },
 
   deactivate(context, state) {
-    context.player.body.setDrag(state.previousDrag ?? 820);
+    const player = context.player;
+    if (typeof player.clearDragModifier === 'function') {
+      player.clearDragModifier('zero-gravity');
+    } else {
+      player.body.setDrag(state.previousDrag ?? 820);
+    }
   }
 };

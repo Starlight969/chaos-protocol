@@ -7,6 +7,7 @@ import {
   createGridBackground,
   createHeading
 } from '../ui/uiFactory.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 export class SettingsScene extends Phaser.Scene {
   constructor() {
@@ -39,6 +40,8 @@ export class SettingsScene extends Phaser.Scene {
     this.createAudioPanel();
     this.createDisplayPanel();
     this.createSystemButtons();
+
+    applySceneAtmosphere(this);
 
     this.escapeKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
   }
@@ -336,6 +339,15 @@ export class SettingsScene extends Phaser.Scene {
       onClick: () => this.handleReset()
     });
 
+    this.resetState = 'idle';
+    this.resetButton.background.on('pointerout', () => {
+      if (this.resetState === 'armed') {
+        this.resetButton.labelText.setColor('#ff416c');
+      } else if (this.resetState === 'done') {
+        this.resetButton.labelText.setColor('#35f2a6');
+      }
+    });
+
     this.add
       .text(480, 672, 'Reset clears levels, achievements and saved challenge attempts.', {
         fontFamily: 'Arial',
@@ -360,6 +372,7 @@ export class SettingsScene extends Phaser.Scene {
 
     if (!this.resetArmed) {
       this.resetArmed = true;
+      this.resetState = 'armed';
       this.resetButton.labelText.setText('CONFIRM? CLICK AGAIN');
       this.resetButton.labelText.setColor('#ff416c');
 
@@ -370,6 +383,7 @@ export class SettingsScene extends Phaser.Scene {
     window.CHAOS_PROTOCOL?.challengeHistory?.clearAll?.();
 
     this.resetArmed = false;
+    this.resetState = 'done';
     this.resetButton.labelText.setText('PROGRESS RESET');
     this.resetButton.labelText.setColor('#35f2a6');
     playCue(SOUND_IDS.uiBack);

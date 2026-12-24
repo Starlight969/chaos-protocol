@@ -15,8 +15,11 @@ export const GLITCH_INTENSITY = Object.freeze({
 });
 
 export function prefersReducedMotion(scope = globalThis) {
+  const manager = scope?.CHAOS_PROTOCOL?.settingsManager;
   const override = scope?.CHAOS_PROTOCOL?.settings?.reducedMotion;
-  if (typeof override === 'boolean') return override;
+  if (typeof override === 'boolean' && (!manager || manager.hasExplicitReducedMotion !== false)) {
+    return override;
+  }
   if (typeof scope?.matchMedia !== 'function') return false;
   try {
     return scope.matchMedia('(prefers-reduced-motion: reduce)').matches === true;

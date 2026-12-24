@@ -56,10 +56,13 @@ export function normaliseSettings(settings = {}) {
 export class SettingsManager {
   constructor(storage = null) {
     this.storage = resolveStorage(storage);
+    this.hasExplicitReducedMotion = false;
     this.values = this.load();
   }
 
   load() {
+    this.hasExplicitReducedMotion = false;
+
     try {
       const raw = this.storage.getItem(SETTINGS_STORAGE_KEY);
 
@@ -71,6 +74,10 @@ export class SettingsManager {
 
       if (!parsed || parsed.version !== SETTINGS_VERSION) {
         return normaliseSettings();
+      }
+
+      if (parsed.settings && typeof parsed.settings.reducedMotion === 'boolean') {
+        this.hasExplicitReducedMotion = true;
       }
 
       return normaliseSettings(parsed.settings);
@@ -107,6 +114,10 @@ export class SettingsManager {
       }
     } else {
       this.values[key] = value === true;
+
+      if (key === 'reducedMotion') {
+        this.hasExplicitReducedMotion = true;
+      }
     }
 
     this.save();
@@ -120,6 +131,11 @@ export class SettingsManager {
     }
 
     this.values[key] = !this.values[key];
+
+    if (key === 'reducedMotion') {
+      this.hasExplicitReducedMotion = true;
+    }
+
     this.save();
 
     return this.values[key];
@@ -136,6 +152,7 @@ export class SettingsManager {
       this.values[key] = defaults[key];
     }
 
+    this.hasExplicitReducedMotion = false;
     this.save();
 
     return this.get();

@@ -14,6 +14,8 @@ import {
   createGridBackground,
   createHeading
 } from '../ui/uiFactory.js';
+import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
+import { applySceneAtmosphere } from '../ui/effects.js';
 
 const CATEGORY_ORDER = Object.freeze([
   'control',
@@ -37,6 +39,8 @@ export class AchievementsScene extends Phaser.Scene {
 
     this.manager = null;
     this.escapeKey = null;
+    this.resetArmed = false;
+    this.resetButton = null;
   }
 
   create() {
@@ -52,6 +56,7 @@ export class AchievementsScene extends Phaser.Scene {
     this.manager =
       runtime?.achievements ??
       new AchievementManager();
+    this.resetArmed = false;
 
     createHeading(
       this,
@@ -64,6 +69,8 @@ export class AchievementsScene extends Phaser.Scene {
     this.createAchievementList();
     this.createMutationCollection();
     this.createNavigation();
+
+    applySceneAtmosphere(this);
 
     this.escapeKey =
       this.input.keyboard.addKey(
@@ -483,17 +490,39 @@ export class AchievementsScene extends Phaser.Scene {
         this.scene.start(SCENE_KEYS.menu)
     });
 
-    createButton(this, {
+    this.resetButton = createButton(this, {
       x: 268,
       y: 652,
       width: 404,
       height: 42,
       label: 'RESET ALL PROGRESS',
       accent: COLOURS.danger,
-      onClick: () => {
-        window.CHAOS_PROTOCOL?.runtime?.resetProgress?.();
-        this.scene.restart();
+      onClick: () => this.handleReset()
+    });
+
+    this.resetButton.background.on('pointerout', () => {
+      if (this.resetArmed) {
+        this.resetButton.labelText.setColor('#ff416c');
       }
     });
+  }
+
+  handleReset() {
+    if (!this.resetButton) {
+      return;
+    }
+
+    if (!this.resetArmed) {
+      this.resetArmed = true;
+      this.resetButton.labelText.setText('CONFIRM? CLICK AGAIN');
+      this.resetButton.labelText.setColor('#ff416c');
+      return;
+    }
+
+    window.CHAOS_PROTOCOL?.runtime?.resetProgress?.();
+    window.CHAOS_PROTOCOL?.challengeHistory?.clearAll?.();
+    this.resetArmed = false;
+    playCue(SOUND_IDS.uiBack);
+    this.scene.restart();
   }
 }

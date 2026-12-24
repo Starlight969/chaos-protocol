@@ -17,7 +17,11 @@ export const alternatingControls = {
       repeat: -1,
       callback: () => {
         state.flip = !state.flip;
-        context.inputManager.inverted = state.flip;
+        if (typeof context.inputManager.setInvertedModifier === 'function') {
+          context.inputManager.setInvertedModifier('alternating-controls', state.flip);
+        } else {
+          context.inputManager.inverted = state.flip;
+        }
       }
     });
 
@@ -27,6 +31,10 @@ export const alternatingControls = {
   deactivate(context, state) {
     state.event?.remove(false);
     state.event = null;
-    context.inputManager.inverted = state.previousInverted ?? false;
+    if (typeof context.inputManager.clearInvertedModifier === 'function') {
+      context.inputManager.clearInvertedModifier('alternating-controls');
+    } else {
+      context.inputManager.inverted = state.previousInverted ?? false;
+    }
   }
 };

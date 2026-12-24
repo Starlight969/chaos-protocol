@@ -28,8 +28,8 @@ export const movingObstacles = {
       });
 
       hazard.body.setVelocity(
-        hazard.body.velocity.x * 2.2,
-        hazard.body.velocity.y * 2.2
+        hazard.body.velocity.x * 2,
+        hazard.body.velocity.y * 2
       );
     }
 
@@ -39,7 +39,7 @@ export const movingObstacles = {
       callback: () => {
         for (const { hazard } of state.originalVelocities) {
           if (hazard?.active) {
-            hazard.setAlpha(hazard.alpha > 0.6 ? 0.3 : 1);
+            hazard.setAlpha(hazard.alpha > 0.6 ? 0.3 : 0.86);
           }
         }
       }
@@ -54,7 +54,9 @@ export const movingObstacles = {
 
     for (const { hazard, vx, vy } of state.originalVelocities ?? []) {
       if (hazard?.body && hazard.active) {
-        hazard.body.setVelocity(vx, vy);
+        const signX = hazard.body.velocity.x === 0 ? 1 : Math.sign(hazard.body.velocity.x);
+        const signY = hazard.body.velocity.y === 0 ? 1 : Math.sign(hazard.body.velocity.y);
+        hazard.body.setVelocity(Math.abs(vx) * signX, Math.abs(vy) * signY);
         hazard.setAlpha(0.86);
       }
     }

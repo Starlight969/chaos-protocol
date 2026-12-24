@@ -48,11 +48,12 @@ export const visualAfterimage = {
     context.chaosEngine?.trackEvent?.(state.trailEvent, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.trailEvent?.remove(false);
     state.trailEvent = null;
 
     for (const ghost of state.afterimages ?? []) {
+      context.scene?.tweens?.killTweensOf?.(ghost);
       ghost.destroy();
     }
 
