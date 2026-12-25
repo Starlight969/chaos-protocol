@@ -14,7 +14,6 @@ export const superBounce = {
 
     state.previousBounce = { x: player.body.bounce.x, y: player.body.bounce.y };
     state.previousMaxVelocity = { x: player.body.maxVelocity.x, y: player.body.maxVelocity.y };
-    state.lastVelocity = { x: 0, y: 0 };
     state.lastIntegrity = player.integrity;
 
     if (typeof player.setBounceModifier === 'function') {
@@ -55,6 +54,8 @@ export const superBounce = {
           player.body.velocity.x = (vx / speed) * Math.max(380, speed * boost);
           player.body.velocity.y = (vy / speed) * Math.max(380, speed * boost);
 
+          scene.tweens?.killTweensOf?.(state.ring);
+          state.ring.setScale(1).setAlpha(1);
           scene.tweens.add({
             targets: state.ring,
             scale: 2.6,

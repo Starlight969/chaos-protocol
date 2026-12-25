@@ -42,7 +42,7 @@ export const ruleDebt = {
     }
 
     state.banner = scene.add
-      .text(480, 668, 'RULE DEBT: DOUBLE PENALTY ACTIVE', {
+      .text(480, 114, 'RULE DEBT: DOUBLE PENALTY ACTIVE', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#ff416c',

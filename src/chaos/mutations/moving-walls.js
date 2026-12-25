@@ -23,11 +23,18 @@ export const movingWalls = {
     ];
 
     for (const cfg of configs) {
-      const wall = scene.add.rectangle(cfg.rx, cfg.ry, cfg.rw, cfg.rh, 0xff416c, 0.55);
+      const wall = scene.add
+        .rectangle(cfg.rx, cfg.ry, cfg.rw, cfg.rh, 0xff416c, 0.55)
+        .setStrokeStyle(2, 0xfbbf24, 0.85);
       wall.setDepth(6);
       scene.physics.add.existing(wall);
       wall.body.setImmovable(true);
       wall.body.setAllowGravity(false);
+      if (typeof wall.body.setMoves === 'function') {
+        wall.body.setMoves(true);
+      } else {
+        wall.body.moves = true;
+      }
       wall.body.setVelocity(cfg.vx, cfg.vy);
       state.walls.push({ wall, cfg });
     }

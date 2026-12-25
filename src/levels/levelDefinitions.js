@@ -3,14 +3,16 @@ import { MAX_CLASSIC_LEVEL } from '../config/constants.js';
 const CONTROL_FOUNDATIONS = Object.freeze([
   'mirror-mode',
   'random-sensitivity',
-  'sticky-controls'
+  'sticky-controls',
+  'moving-obstacles'
 ]);
 
 const MIRROR_WORLD = Object.freeze([
-  'inverted-universe',
   'mirror-mode',
+  'inverted-universe',
   'control-swap',
-  'alternating-controls'
+  'alternating-controls',
+  'moving-obstacles'
 ]);
 
 const KEYBOARD_CHAOS = Object.freeze([
@@ -18,7 +20,8 @@ const KEYBOARD_CHAOS = Object.freeze([
   'control-swap',
   'diagonal-only',
   'delayed-input',
-  'echo-input'
+  'echo-input',
+  'teleport-cursor'
 ]);
 
 const GRAVITY_SHIFT = Object.freeze([
@@ -27,7 +30,8 @@ const GRAVITY_SHIFT = Object.freeze([
   'zero-gravity',
   'black-hole',
   'magnetic-attraction',
-  'magnetic-repulsion'
+  'magnetic-repulsion',
+  'ice-age'
 ]);
 
 const SPIN_CYCLE = Object.freeze([
@@ -35,7 +39,9 @@ const SPIN_CYCLE = Object.freeze([
   'camera-zoom',
   'moving-walls',
   'moving-obstacles',
-  'pinball-physics'
+  'pinball-physics',
+  'super-bounce',
+  'magnetic-walls'
 ]);
 
 const BLIND_SPOT = Object.freeze([
@@ -44,7 +50,8 @@ const BLIND_SPOT = Object.freeze([
   'glitch-vision',
   'pixelation',
   'screen-inversion',
-  'rgb-distortion'
+  'rgb-distortion',
+  'safe-zone'
 ]);
 
 const DOUBLE_TROUBLE = Object.freeze([
@@ -52,7 +59,9 @@ const DOUBLE_TROUBLE = Object.freeze([
   'double-vision',
   'visual-afterimage',
   'delayed-obstacles',
-  'deja-vu'
+  'deja-vu',
+  'dimension-shift',
+  'portal-storm'
 ]);
 
 const TIME_WARP = Object.freeze([
@@ -60,7 +69,9 @@ const TIME_WARP = Object.freeze([
   'variable-speed',
   'sudden-speed-burst',
   'delayed-input',
-  'moving-obstacles'
+  'moving-obstacles',
+  'obstacle-rain',
+  'crumbling-floor'
 ]);
 
 const CONTROL_ROULETTE = Object.freeze([
@@ -76,158 +87,162 @@ const CONTROL_ROULETTE = Object.freeze([
   'alternating-controls',
   'control-swap',
   'teleport-cursor',
+  'moving-obstacles',
+  'shifting-boundaries',
+  'shrinking-world',
   'fake-countdown',
-  'false-victory'
+  'false-victory',
+  'rule-debt'
 ]);
 
 export const CLASSIC_LEVELS = Object.freeze([
   Object.freeze({
     id: 1,
     name: 'THE BEGINNING',
-    description: 'Learn the arena while mild control changes test your reactions.',
-    objective: 'Survive 45 seconds.',
+    description: 'Easy warm-up: open center, slow patrol bars and anchored beacons.',
+    objective: 'Survive 35 seconds to clear Sector 01.',
     difficulty: 1,
-    durationSeconds: 45,
+    durationSeconds: 35,
     accent: '#22d3ee',
     unlockLevel: 1,
     mutationPool: CONTROL_FOUNDATIONS,
-    mutationIntervalMinMs: 11000,
-    mutationIntervalMaxMs: 16000,
+    mutationIntervalMinMs: 8500,
+    mutationIntervalMaxMs: 12000,
     maxActiveMutations: 1
   }),
 
   Object.freeze({
     id: 2,
     name: 'MIRROR WORLD',
-    description: 'Your movement directions are reflected and reversed.',
-    objective: 'Survive 50 seconds of inverted control.',
+    description: 'Twin mirrored gates slide past a central divider while directions flip.',
+    objective: 'Survive 40 seconds of reflected movement.',
     difficulty: 2,
-    durationSeconds: 50,
-    accent: '#22d3ee',
+    durationSeconds: 40,
+    accent: '#35f2a6',
     unlockLevel: 2,
     mutationPool: MIRROR_WORLD,
-    mutationIntervalMinMs: 9500,
-    mutationIntervalMaxMs: 14500,
+    mutationIntervalMinMs: 7500,
+    mutationIntervalMaxMs: 11000,
     maxActiveMutations: 1
   }),
 
   Object.freeze({
     id: 3,
     name: 'KEYBOARD CHAOS',
-    description: 'Movement keys stop meaning what they used to mean.',
-    objective: 'Survive 55 seconds through remapped controls.',
+    description: 'Crisscrossing laser lanes sweep the grid as your keys reshuffle.',
+    objective: 'Survive 45 seconds through remapped controls.',
     difficulty: 3,
-    durationSeconds: 55,
+    durationSeconds: 45,
     accent: '#8b5cf6',
     unlockLevel: 3,
     mutationPool: KEYBOARD_CHAOS,
-    mutationIntervalMinMs: 8500,
-    mutationIntervalMaxMs: 13500,
+    mutationIntervalMinMs: 7000,
+    mutationIntervalMaxMs: 10000,
     maxActiveMutations: 1
   }),
 
   Object.freeze({
     id: 4,
     name: 'GRAVITY SHIFT',
-    description: 'Forces pull, repel and redirect your momentum.',
-    objective: 'Survive 60 seconds of shifting physics.',
+    description: 'Orbiting drones circle the core while magnetic and gravity forces stack.',
+    objective: 'Survive 50 seconds of shifting physics.',
     difficulty: 4,
-    durationSeconds: 60,
-    accent: '#8b5cf6',
+    durationSeconds: 50,
+    accent: '#6366f1',
     unlockLevel: 4,
     mutationPool: GRAVITY_SHIFT,
-    mutationIntervalMinMs: 8000,
-    mutationIntervalMaxMs: 12500,
+    mutationIntervalMinMs: 6500,
+    mutationIntervalMaxMs: 9500,
     maxActiveMutations: 2
   }),
 
   Object.freeze({
     id: 5,
     name: 'SPIN CYCLE',
-    description: 'The arena, camera and hazards refuse to stay still.',
-    objective: 'Survive 60 seconds while the world rotates.',
+    description: 'Ricochet strikers and turbine arms spin out of control around you.',
+    objective: 'Survive 55 seconds while the arena spins.',
     difficulty: 5,
-    durationSeconds: 60,
-    accent: '#8b5cf6',
+    durationSeconds: 55,
+    accent: '#fbbf24',
     unlockLevel: 5,
     mutationPool: SPIN_CYCLE,
-    mutationIntervalMinMs: 7500,
-    mutationIntervalMaxMs: 12000,
+    mutationIntervalMinMs: 6000,
+    mutationIntervalMaxMs: 9000,
     maxActiveMutations: 2
   }),
 
   Object.freeze({
     id: 6,
     name: 'BLIND SPOT',
-    description: 'Visibility becomes unreliable and darkness closes in.',
-    objective: 'Survive 60 seconds with restricted vision.',
+    description: 'Stealth sweepers and ambush pillars lurk as the lights fail.',
+    objective: 'Survive 55 seconds with failing vision.',
     difficulty: 6,
-    durationSeconds: 60,
-    accent: '#ff416c',
+    durationSeconds: 55,
+    accent: '#f97316',
     unlockLevel: 6,
     mutationPool: BLIND_SPOT,
-    mutationIntervalMinMs: 7000,
-    mutationIntervalMaxMs: 11000,
+    mutationIntervalMinMs: 5500,
+    mutationIntervalMaxMs: 8500,
     maxActiveMutations: 2
   }),
 
   Object.freeze({
     id: 7,
     name: 'DOUBLE TROUBLE',
-    description: 'Copies, trails and delayed images obscure the real threats.',
-    objective: 'Survive 65 seconds among decoys.',
+    description: 'Counter-rotating twin orbits and echo decoys blur every real threat.',
+    objective: 'Survive 60 seconds among illusions.',
     difficulty: 7,
-    durationSeconds: 65,
-    accent: '#ff416c',
+    durationSeconds: 60,
+    accent: '#ec4899',
     unlockLevel: 7,
     mutationPool: DOUBLE_TROUBLE,
-    mutationIntervalMinMs: 6500,
-    mutationIntervalMaxMs: 10500,
+    mutationIntervalMinMs: 5200,
+    mutationIntervalMaxMs: 8000,
     maxActiveMutations: 2
   }),
 
   Object.freeze({
     id: 8,
     name: 'TIME WARP',
-    description: 'Speed, input and timing stop behaving consistently.',
-    objective: 'Survive 70 seconds of altered time.',
+    description: 'Pendulum clock bars swing on rhythm as time surges and crawls.',
+    objective: 'Survive 65 seconds of unstable time.',
     difficulty: 8,
-    durationSeconds: 70,
-    accent: '#ff416c',
+    durationSeconds: 65,
+    accent: '#f43f5e',
     unlockLevel: 8,
     mutationPool: TIME_WARP,
-    mutationIntervalMinMs: 6000,
-    mutationIntervalMaxMs: 9500,
+    mutationIntervalMinMs: 4800,
+    mutationIntervalMaxMs: 7500,
     maxActiveMutations: 2
   }),
 
   Object.freeze({
     id: 9,
     name: 'CONTROL ROULETTE',
-    description: 'Every control lesson returns in unpredictable combinations.',
-    objective: 'Survive 75 seconds of mixed control mutations.',
+    description: 'Fortress pillars, strikers and orbiters collide under triple mutations.',
+    objective: 'Survive 70 seconds of triple-stacked chaos.',
     difficulty: 9,
-    durationSeconds: 75,
+    durationSeconds: 70,
     accent: '#ff416c',
     unlockLevel: 9,
     mutationPool: CONTROL_ROULETTE,
-    mutationIntervalMinMs: 5500,
-    mutationIntervalMaxMs: 9000,
+    mutationIntervalMinMs: 4400,
+    mutationIntervalMaxMs: 7000,
     maxActiveMutations: 3
   }),
 
   Object.freeze({
     id: 10,
     name: 'TOTAL CHAOS',
-    description: 'The full mutation registry is active. Expect nothing.',
-    objective: 'Survive 90 seconds of simultaneous mutation.',
+    description: 'All 50 mutations unlocked against the full orbital & striker gauntlet.',
+    objective: 'Survive 80 seconds to conquer CHAOS PROTOCOL.',
     difficulty: 10,
-    durationSeconds: 90,
-    accent: '#ff416c',
+    durationSeconds: 80,
+    accent: '#ff1f5a',
     unlockLevel: 10,
     mutationPool: null,
-    mutationIntervalMinMs: 4500,
-    mutationIntervalMaxMs: 8000,
+    mutationIntervalMinMs: 3800,
+    mutationIntervalMaxMs: 6400,
     maxActiveMutations: 3
   })
 ]);
