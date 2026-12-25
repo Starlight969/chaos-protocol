@@ -37,7 +37,94 @@
         <span id="fullscreen-label">FULLSCREEN</span>
       </button>
 
+      <div
+        id="mobile-warning"
+        class="mobile-warning"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mobile-warning-title"
+        aria-describedby="mobile-warning-desc"
+        hidden
+      >
+        <div class="mobile-warning-card">
+          <div class="mobile-warning-accent" aria-hidden="true"></div>
+          <div class="mobile-warning-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 9v4" />
+              <path d="M12 17h.01" />
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+            </svg>
+          </div>
+          <p class="mobile-warning-eyebrow">DEVICE NOTICE</p>
+          <h1 id="mobile-warning-title" class="mobile-warning-title">BEST PLAYED ON DESKTOP</h1>
+          <p id="mobile-warning-desc" class="mobile-warning-copy">
+            CHAOS PROTOCOL doesn&rsquo;t run smoothly on phones and can feel cramped on touchscreens. Switch to a desktop browser for the best experience.
+          </p>
+          <p class="mobile-warning-hint">Keyboard (WASD / Arrow keys) recommended</p>
+          <button id="mobile-warning-dismiss" type="button" class="mobile-warning-button">
+            CONTINUE ANYWAY
+          </button>
+        </div>
+      </div>
     </div>
+
+    <script>
+      (function () {
+        var modal = document.getElementById('mobile-warning');
+        var dismiss = document.getElementById('mobile-warning-dismiss');
+        if (!modal || !dismiss) return;
+
+        var storageKey = 'chaos-protocol-mobile-warning-dismissed';
+        function isDismissed() {
+          try {
+            return window.sessionStorage && window.sessionStorage.getItem(storageKey) === '1';
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function markDismissed() {
+          try {
+            if (window.sessionStorage) window.sessionStorage.setItem(storageKey, '1');
+          } catch (e) {
+            // Ignore storage errors in restricted contexts.
+          }
+        }
+
+        function isPhoneDevice() {
+          var ua = navigator.userAgent || '';
+          if (/Android.*Mobile|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+            return true;
+          }
+          var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+          var shortSide = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+          return Boolean(coarse && shortSide > 0 && shortSide <= 768);
+        }
+
+        function showModal() {
+          modal.hidden = false;
+          requestAnimationFrame(function () {
+            modal.classList.add('is-visible');
+          });
+        }
+
+        function hideModal() {
+          markDismissed();
+          modal.classList.remove('is-visible');
+          modal.classList.add('is-dismissing');
+          window.setTimeout(function () {
+            modal.hidden = true;
+            modal.classList.remove('is-dismissing');
+          }, 220);
+        }
+
+        if (isPhoneDevice() && !isDismissed()) {
+          showModal();
+        }
+
+        dismiss.addEventListener('click', hideModal);
+      })();
+    </script>
 
     <script type="module" src="./src/main.js"></script>
     <script>
