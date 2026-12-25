@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLOURS, PLAYER_CONFIG } from '../config/constants.js';
-import { particlesAllowed } from '../ui/effects.js';
+import { createBurstParticles, particlesAllowed, triggerRipple } from '../ui/effects.js';
 
 const TRAIL_POOL_SIZE = 12;
 const SHADOW_OFFSET_X = 7;
@@ -248,6 +248,8 @@ export class Player {
         }
       });
     }
+    triggerRipple(this.scene, this.container.x, this.container.y, COLOURS.danger, 92, 420);
+    createBurstParticles(this.scene, this.container.x, this.container.y, COLOURS.danger, 14);
     return true;
   }
 

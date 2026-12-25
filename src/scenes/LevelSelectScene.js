@@ -19,7 +19,7 @@ import {
   formatScore
 } from '../ui/uiFactory.js';
 import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
-import { applySceneAtmosphere, prefersReducedMotion } from '../ui/effects.js';
+import { applySceneAtmosphere, createBurstParticles, prefersReducedMotion } from '../ui/effects.js';
 
 export class LevelSelectScene extends Phaser.Scene {
   constructor() {
@@ -420,6 +420,23 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
     parts.push(statusText);
 
+    if (isNext && !prefersReducedMotion() && this.tweens) {
+      const nextAura = this.add
+        .rectangle(x, y, cardWidth + 10, cardHeight + 10, COLOURS.cyan, 0)
+        .setStrokeStyle(2, COLOURS.cyan, 0.72);
+      parts.unshift(nextAura);
+      this.tweens.add({
+        targets: nextAura,
+        alpha: { from: 0.25, to: 1 },
+        scaleX: { from: 1, to: 1.04 },
+        scaleY: { from: 1, to: 1.04 },
+        duration: 1050,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      });
+    }
+
     if (!unlocked) {
       return parts;
     }
@@ -440,10 +457,10 @@ export class LevelSelectScene extends Phaser.Scene {
         this.tweens.killTweensOf(liftTargets);
         this.tweens.add({
           targets: liftTargets,
-          scaleX: 1.035,
-          scaleY: 1.035,
-          duration: 130,
-          ease: 'Cubic.easeOut'
+          scaleX: 1.06,
+          scaleY: 1.06,
+          duration: 140,
+          ease: 'Back.easeOut'
         });
       }
     });
@@ -470,6 +487,7 @@ export class LevelSelectScene extends Phaser.Scene {
     });
 
     card.on('pointerdown', () => {
+      createBurstParticles(this, x, y, accent, 12);
       playCue(SOUND_IDS.uiSelect);
       this.scene.start(SCENE_KEYS.game, {
         modeId: GAME_MODES.classic,

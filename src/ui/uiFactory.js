@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { COLOURS } from '../config/constants.js';
 import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
 import {
+  createBurstParticles,
   graphicsQualityLevel,
   particlesAllowed,
   prefersReducedMotion,
@@ -22,7 +23,7 @@ export function createButton(scene, config) {
   } = config;
 
   const glow = scene.add
-    .rectangle(x, y, width + 10, height + 10, COLOURS.cyan, 0)
+    .rectangle(x, y, width + 14, height + 14, COLOURS.cyan, 0)
     .setStrokeStyle(1, COLOURS.cyan, 0);
 
   const background = scene.add
@@ -34,16 +35,21 @@ export function createButton(scene, config) {
       COLOURS.backgroundSecondary,
       enabled ? 0.94 : 0.45
     )
-    .setStrokeStyle(1, accent, enabled ? 0.78 : 0.2);
+    .setStrokeStyle(1, accent, enabled ? 0.8 : 0.2);
+
+  const shimmer = scene.add
+    .rectangle(x - width / 2 + 12, y, 24, height - 4, 0xffffff, 0)
+    .setAngle(14)
+    .setBlendMode?.(Phaser.BlendModes?.ADD ?? 1) ?? null;
 
   const accentBar = scene.add
     .rectangle(
-      x - width / 2 + 2,
+      x - width / 2 + 2.5,
       y,
-      3,
-      Math.max(12, height - 10),
+      4,
+      Math.max(14, height - 8),
       accent,
-      enabled ? 0.9 : 0.2
+      enabled ? 0.92 : 0.2
     )
     .setScale(1, enabled ? 0.62 : 0.4);
 
@@ -73,7 +79,10 @@ export function createButton(scene, config) {
   let isActive = false;
   let isHovered = false;
   const targets = [glow, background, accentBar, labelText];
+  if (shimmer) targets.push(shimmer);
   if (descriptionText) targets.push(descriptionText);
+
+  const scaleTargets = [glow, background, labelText, ...(descriptionText ? [descriptionText] : [])];
 
   const baseRestStroke = () => (isActive ? COLOURS.cyan : accent);
   const baseRestFill = () => (isActive ? COLOURS.panel : COLOURS.backgroundSecondary);
@@ -83,17 +92,14 @@ export function createButton(scene, config) {
     return isActive ? '#22d3ee' : '#f5f5f7';
   };
 
-  const tweenScale = (scaleValue, duration = 120, ease = 'Cubic.easeOut') => {
+  const tweenScale = (scaleValue, duration = 140, ease = 'Back.easeOut') => {
     if (prefersReducedMotion() || !scene.tweens) {
-      background.setScale(1);
-      labelText.setScale(1);
-      descriptionText?.setScale(1);
-      glow.setScale(1);
+      scaleTargets.forEach((t) => t.setScale(1));
       return;
     }
-    scene.tweens.killTweensOf([background, labelText, glow, ...(descriptionText ? [descriptionText] : [])]);
+    scene.tweens.killTweensOf(scaleTargets);
     scene.tweens.add({
-      targets: [background, labelText, glow, ...(descriptionText ? [descriptionText] : [])],
+      targets: scaleTargets,
       scaleX: scaleValue,
       scaleY: scaleValue,
       duration,
@@ -101,37 +107,51 @@ export function createButton(scene, config) {
     });
   };
 
+  const runShimmerSweep = () => {
+    if (!shimmer || prefersReducedMotion() || !scene.tweens) return;
+    scene.tweens.killTweensOf(shimmer);
+    shimmer.x = x - width / 2 + 10;
+    shimmer.setAlpha(0.24);
+    scene.tweens.add({
+      targets: shimmer,
+      x: x + width / 2 - 10,
+      alpha: 0,
+      duration: 380,
+      ease: 'Cubic.easeOut'
+    });
+  };
+
   const tweenBarAndGlow = (barScaleY, barColor, glowAlpha, glowStrokeAlpha) => {
-    accentBar.setFillStyle(barColor, isEnabled ? 0.95 : 0.2);
+    accentBar.setFillStyle(barColor, isEnabled ? 0.98 : 0.2);
     if (prefersReducedMotion() || !scene.tweens) {
       accentBar.setScale(1, barScaleY);
       glow.setFillStyle(COLOURS.cyan, glowAlpha);
-      glow.setStrokeStyle(1, COLOURS.cyan, glowStrokeAlpha);
+      glow.setStrokeStyle(1.5, COLOURS.cyan, glowStrokeAlpha);
       return;
     }
     scene.tweens.killTweensOf([accentBar]);
     scene.tweens.add({
       targets: accentBar,
       scaleY: barScaleY,
-      duration: 140,
-      ease: 'Cubic.easeOut'
+      duration: 150,
+      ease: 'Back.easeOut'
     });
     glow.setFillStyle(COLOURS.cyan, glowAlpha);
-    glow.setStrokeStyle(1, COLOURS.cyan, glowStrokeAlpha);
+    glow.setStrokeStyle(2, COLOURS.cyan, glowStrokeAlpha);
   };
 
   const applyRestState = () => {
     background.setFillStyle(baseRestFill(), baseRestAlpha());
-    background.setStrokeStyle(isActive ? 2 : 1, baseRestStroke(), isEnabled ? (isActive ? 1 : 0.78) : 0.2);
+    background.setStrokeStyle(isActive ? 2 : 1, baseRestStroke(), isEnabled ? (isActive ? 1 : 0.8) : 0.2);
     labelText.setColor(baseRestLabelColor());
     descriptionText?.setColor(isEnabled ? '#85869a' : '#4c4d5c');
     tweenBarAndGlow(
       isEnabled ? (isActive ? 1 : 0.62) : 0.4,
       isActive ? COLOURS.cyan : accent,
-      isActive ? 0.08 : 0,
-      isActive ? 0.35 : 0
+      isActive ? 0.1 : 0,
+      isActive ? 0.45 : 0
     );
-    tweenScale(1, 140);
+    tweenScale(1, 140, 'Cubic.easeOut');
   };
 
   if (isEnabled) {
@@ -146,9 +166,10 @@ export function createButton(scene, config) {
     background.setFillStyle(COLOURS.panel, 1);
     background.setStrokeStyle(2, COLOURS.cyan, 1);
     labelText.setColor('#22d3ee');
-    descriptionText?.setColor('#c7cada');
-    tweenBarAndGlow(1, COLOURS.cyan, 0.09, 0.45);
-    tweenScale(1.022, 120);
+    descriptionText?.setColor('#d8dceb');
+    tweenBarAndGlow(1.06, COLOURS.cyan, 0.15, 0.8);
+    tweenScale(1.045, 160, 'Back.easeOut');
+    runShimmerSweep();
     playCue(SOUND_IDS.uiMove);
   });
 
@@ -160,20 +181,22 @@ export function createButton(scene, config) {
 
   background.on('pointerdown', (...args) => {
     if (!isEnabled) return;
-    tweenScale(0.975, 70, 'Quad.easeOut');
-    triggerRipple(scene, x, y, COLOURS.cyan, Math.min(110, Math.max(width, height) * 0.32), 320);
+    tweenScale(0.955, 70, 'Quad.easeOut');
+    triggerRipple(scene, x, y, COLOURS.cyan, Math.min(130, Math.max(width, height) * 0.42), 380);
+    createBurstParticles(scene, x, y, accent, 10);
     playCue(SOUND_IDS.uiSelect);
     onClick(...args);
   });
 
   background.on('pointerup', () => {
     if (!isEnabled) return;
-    tweenScale(isHovered ? 1.022 : 1, 110, 'Back.easeOut');
+    tweenScale(isHovered ? 1.045 : 1, 140, 'Back.easeOut');
   });
 
   return {
     glow,
     background,
+    shimmer,
     accentBar,
     labelText,
     descriptionText,
@@ -195,9 +218,10 @@ export function createButton(scene, config) {
     setDepth(baseDepth) {
       glow.setDepth(baseDepth - 1);
       background.setDepth(baseDepth);
-      accentBar.setDepth(baseDepth + 1);
-      labelText.setDepth(baseDepth + 1);
-      descriptionText?.setDepth(baseDepth + 1);
+      shimmer?.setDepth(baseDepth + 1);
+      accentBar.setDepth(baseDepth + 2);
+      labelText.setDepth(baseDepth + 2);
+      descriptionText?.setDepth(baseDepth + 2);
     },
 
     setEnabled(next) {
@@ -215,23 +239,28 @@ export function createButton(scene, config) {
 
 export function pulseButton(scene, button, colour = COLOURS.cyan) {
   if (!button?.glow || prefersReducedMotion() || !scene?.tweens) return null;
-  button.glow.setStrokeStyle(2, colour, 0.5);
-  return scene.tweens.add({
+  button.glow.setStrokeStyle(2, colour, 0.72);
+  button.glow.setFillStyle(colour, 0.06);
+  const pulse = scene.tweens.add({
     targets: button.glow,
-    alpha: { from: 0.2, to: 0.9 },
-    duration: 1400,
+    alpha: { from: 0.25, to: 1 },
+    scaleX: { from: 1, to: 1.035 },
+    scaleY: { from: 1, to: 1.07 },
+    duration: 1100,
     yoyo: true,
     repeat: -1,
     ease: 'Sine.easeInOut'
   });
+  return pulse;
 }
 
 export function createGridBackground(scene, alpha = 0.4) {
   const width = scene.scale.width;
   const height = scene.scale.height;
 
-  const orbA = scene.add.circle(width * 0.2, height * 0.2, 240, COLOURS.purple, 0.08);
-  const orbB = scene.add.circle(width * 0.82, height * 0.78, 220, COLOURS.cyan, 0.07);
+  const orbA = scene.add.circle(width * 0.18, height * 0.22, 260, COLOURS.purple, 0.13);
+  const orbB = scene.add.circle(width * 0.82, height * 0.78, 250, COLOURS.cyan, 0.11);
+  const orbC = scene.add.circle(width * 0.52, height * 0.92, 180, COLOURS.danger, 0.06);
 
   const grid = scene.add.graphics();
   grid.lineStyle(1, COLOURS.grid, alpha);
@@ -244,47 +273,111 @@ export function createGridBackground(scene, alpha = 0.4) {
     grid.lineBetween(0, y, width, y);
   }
 
-  // Subtle glowing intersection crosshairs to give the grid tactile depth.
-  grid.lineStyle(1, COLOURS.cyan, Math.min(0.28, alpha * 0.65));
+  // Glowing intersection crosshairs for depth.
+  grid.lineStyle(1.2, COLOURS.cyan, Math.min(0.42, alpha * 0.95));
   for (let x = 80; x < width; x += 160) {
     for (let y = 80; y < height; y += 160) {
-      grid.lineBetween(x - 4, y, x + 4, y);
-      grid.lineBetween(x, y - 4, x, y + 4);
+      grid.lineBetween(x - 5, y, x + 5, y);
+      grid.lineBetween(x, y - 5, x, y + 5);
     }
   }
 
-  if (!prefersReducedMotion() && graphicsQualityLevel() !== 'low' && scene.tweens) {
+  const animate = !prefersReducedMotion() && graphicsQualityLevel() !== 'low' && Boolean(scene.tweens);
+
+  if (animate) {
+    // Continuous vertical cyber scan beam sweeping softly across the background.
+    const scanBeam = scene.add
+      .rectangle(width / 2, -28, width, 44, COLOURS.cyan, 0.06)
+      .setBlendMode?.(Phaser.BlendModes?.ADD ?? 1) ?? null;
+    const scanCore = scene.add
+      .rectangle(width / 2, -8, width, 2, COLOURS.cyan, 0.28);
+
+    scene.tweens.add({
+      targets: [scanBeam, scanCore].filter(Boolean),
+      y: height + 40,
+      duration: 5200,
+      repeat: -1,
+      ease: 'Linear'
+    });
+
+    // Breathing multi-colour energy orbs.
     scene.tweens.add({
       targets: orbA,
-      alpha: { from: 0.05, to: 0.12 },
-      scale: { from: 0.95, to: 1.08 },
-      duration: 4200,
+      alpha: { from: 0.08, to: 0.18 },
+      scale: { from: 0.92, to: 1.16 },
+      duration: 3400,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut'
     });
     scene.tweens.add({
       targets: orbB,
-      alpha: { from: 0.04, to: 0.1 },
-      scale: { from: 1.05, to: 0.94 },
-      duration: 5000,
+      alpha: { from: 0.07, to: 0.16 },
+      scale: { from: 1.12, to: 0.9 },
+      duration: 3900,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut'
     });
+    scene.tweens.add({
+      targets: orbC,
+      alpha: { from: 0.03, to: 0.1 },
+      scale: { from: 0.95, to: 1.18 },
+      duration: 4600,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut'
+    });
+
+    // Drifting rotating geometric diamond shards.
+    const shardCount = graphicsQualityLevel() === 'high' ? 8 : 4;
+    for (let i = 0; i < shardCount; i += 1) {
+      const size = 10 + (i % 4) * 7;
+      const sx = 60 + ((i * 127) % Math.max(120, width - 120));
+      const sy = Phaser.Math.Between(60, height - 60);
+      const colour = i % 3 === 0 ? COLOURS.cyan : i % 3 === 1 ? COLOURS.purple : COLOURS.danger;
+      const shard = scene.add
+        .rectangle(sx, sy, size, size, colour, 0)
+        .setStrokeStyle(1.5, colour, 0.28)
+        .setAngle(45);
+
+      scene.tweens.add({
+        targets: shard,
+        y: -40,
+        rotation: shard.rotation + Math.PI * 1.5,
+        duration: 7200 + (i % 4) * 2100,
+        delay: i * 450,
+        repeat: -1,
+        ease: 'Linear',
+        onRepeat: () => {
+          shard.y = height + 40;
+          shard.x = Phaser.Math.Between(48, width - 48);
+        }
+      });
+      scene.tweens.add({
+        targets: shard,
+        alpha: { from: 0.18, to: 0.6 },
+        duration: 1900 + i * 220,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      });
+    }
 
     if (scene.input?.on) {
       const baseAX = orbA.x;
       const baseAY = orbA.y;
       const baseBX = orbB.x;
       const baseBY = orbB.y;
+      const baseCX = orbC.x;
       const onMove = (pointer) => {
-        const dx = (pointer.x / Math.max(1, width) - 0.5) * 32;
-        const dy = (pointer.y / Math.max(1, height) - 0.5) * 24;
+        const dx = (pointer.x / Math.max(1, width) - 0.5) * 48;
+        const dy = (pointer.y / Math.max(1, height) - 0.5) * 34;
         orbA.x = baseAX + dx;
         orbA.y = baseAY + dy;
-        orbB.x = baseBX - dx * 0.9;
-        orbB.y = baseBY - dy * 0.9;
+        orbB.x = baseBX - dx * 0.95;
+        orbB.y = baseBY - dy * 0.95;
+        orbC.x = baseCX + dx * 0.5;
       };
       scene.input.on('pointermove', onMove);
       scene.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -303,16 +396,36 @@ export function createCursorHalo(scene) {
   if (!scene?.add || !scene?.input?.on) return null;
 
   const halo = scene.add
-    .circle(scene.scale.width / 2, scene.scale.height / 2, 18, COLOURS.cyan, 0.07)
-    .setStrokeStyle(1, COLOURS.cyan, 0.25)
+    .circle(scene.scale.width / 2, scene.scale.height / 2, 20, COLOURS.cyan, 0.09)
+    .setStrokeStyle(1.5, COLOURS.cyan, 0.45)
     .setDepth(880)
     .setScrollFactor(0)
     .setAlpha(0);
 
+  let sparkCooldown = 0;
   const onMove = (pointer) => {
     halo.setAlpha(1);
-    halo.x += (pointer.x - halo.x) * 0.45;
-    halo.y += (pointer.y - halo.y) * 0.45;
+    halo.x += (pointer.x - halo.x) * 0.48;
+    halo.y += (pointer.y - halo.y) * 0.48;
+
+    const now = scene.time?.now ?? 0;
+    if (scene.tweens && now - sparkCooldown > 55) {
+      sparkCooldown = now;
+      const spark = scene.add
+        .circle(pointer.x, pointer.y, Phaser.Math.Between(1.5, 3), now % 2 === 0 ? COLOURS.cyan : COLOURS.purple, 0.65)
+        .setDepth(879)
+        .setScrollFactor(0);
+      scene.tweens.add({
+        targets: spark,
+        y: spark.y - Phaser.Math.Between(8, 22),
+        x: spark.x + Phaser.Math.Between(-10, 10),
+        alpha: 0,
+        scale: 0.1,
+        duration: 420,
+        ease: 'Cubic.easeOut',
+        onComplete: () => spark.destroy()
+      });
+    }
   };
   const onOut = () => halo.setAlpha(0);
 
@@ -324,6 +437,74 @@ export function createCursorHalo(scene) {
   });
 
   return halo;
+}
+
+export function createSweepAccent(scene, x, y, width, colour = COLOURS.cyan) {
+  const bar = scene.add.rectangle(x, y, width, 2, colour, 0.35);
+  if (prefersReducedMotion() || !scene?.tweens) return bar;
+  const runner = scene.add
+    .rectangle(x - width / 2 + 24, y, 56, 3, colour, 0.95);
+  scene.tweens.add({
+    targets: runner,
+    x: x + width / 2 - 24,
+    duration: 2100,
+    yoyo: true,
+    repeat: -1,
+    ease: 'Sine.easeInOut'
+  });
+  return runner;
+}
+
+export function addTitleGlitchLoop(scene, textObj, delayMs = 2600) {
+  if (!textObj || prefersReducedMotion() || !scene?.time?.addEvent || !scene?.tweens) {
+    return null;
+  }
+  const copyStyle = (colour) => ({
+    fontFamily: textObj.style?.fontFamily ?? 'monospace',
+    fontStyle: textObj.style?.fontStyle ?? 'bold',
+    letterSpacing: textObj.style?.letterSpacing ?? 2,
+    color: colour
+  });
+  const ghostCyan = scene.add
+    .text(textObj.x, textObj.y, textObj.text, copyStyle('#22d3ee'))
+    .setOrigin(textObj.originX ?? 0, textObj.originY ?? 0)
+    .setAlpha(0)
+    .setDepth((textObj.depth ?? 0) - 0.1);
+  const ghostRed = scene.add
+    .text(textObj.x, textObj.y, textObj.text, copyStyle('#ff416c'))
+    .setOrigin(textObj.originX ?? 0, textObj.originY ?? 0)
+    .setAlpha(0)
+    .setDepth((textObj.depth ?? 0) - 0.1);
+  if (textObj.style?.fontSize) {
+    ghostCyan.setFontSize?.(textObj.style.fontSize);
+    ghostRed.setFontSize?.(textObj.style.fontSize);
+  }
+
+  const event = scene.time.addEvent({
+    delay: delayMs,
+    loop: true,
+    callback: () => {
+      if (!textObj.active) return;
+      const dx = Phaser.Math.Between(3, 8);
+      const dy = Phaser.Math.Between(-1, 2);
+      ghostCyan.setPosition(textObj.x - dx, textObj.y - dy).setAlpha(0.72);
+      ghostRed.setPosition(textObj.x + dx, textObj.y + dy).setAlpha(0.62);
+      scene.tweens.add({
+        targets: [ghostCyan, ghostRed],
+        x: textObj.x,
+        y: textObj.y,
+        alpha: 0,
+        duration: 210,
+        ease: 'Cubic.easeOut'
+      });
+    }
+  });
+  scene.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+    event?.remove?.(false);
+    ghostCyan.destroy();
+    ghostRed.destroy();
+  });
+  return event;
 }
 
 export function bindClickRipple(scene, colour = COLOURS.cyan) {

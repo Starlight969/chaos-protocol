@@ -16,10 +16,15 @@ import {
   createCursorHalo,
   createGridBackground,
   createHeading,
-  createSceneFadeIn
+  createSceneFadeIn,
+  createSweepAccent
 } from '../ui/uiFactory.js';
 import { playCue, SOUND_IDS } from '../systems/audioBridge.js';
-import { applySceneAtmosphere, prefersReducedMotion } from '../ui/effects.js';
+import {
+  applySceneAtmosphere,
+  createBurstParticles,
+  prefersReducedMotion
+} from '../ui/effects.js';
 
 const CATEGORY_ORDER = Object.freeze([
   'control',
@@ -290,6 +295,7 @@ export class AchievementsScene extends Phaser.Scene {
         COLOURS.purple,
         0.72
       );
+    createSweepAccent(this, 698, 173, 400, COLOURS.purple);
 
     this.add
       .text(
@@ -403,6 +409,9 @@ export class AchievementsScene extends Phaser.Scene {
               duration: 110,
               ease: 'Back.easeOut'
             });
+          }
+          if (discovered) {
+            createBurstParticles(this, x, y, colourInt, 6);
           }
           playCue(SOUND_IDS.uiMove);
           this.detailText?.setColor(discovered ? colour : '#85869a');
