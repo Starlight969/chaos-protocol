@@ -14,13 +14,22 @@ export const blackHole = {
     const bounds = context.arenaManager.bounds;
     const padding = 120;
 
-    const x = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
-    const y = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+    let x = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
+    let y = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+    if (context.player && typeof context.player.x === 'number') {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const cx = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
+        const cy = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+        x = cx;
+        y = cy;
+        if (Math.hypot(cx - context.player.x, cy - context.player.y) >= 135) break;
+      }
+    }
 
     state.centre = { x, y };
     state.pullStrength = 520;
     state.damageRadius = 34;
-    state.lastDamageAt = 0;
+    state.lastDamageAt = scene.time.now;
 
     state.outerRing = scene.add
       .circle(x, y, 92, 0x8b5cf6, 0.06)

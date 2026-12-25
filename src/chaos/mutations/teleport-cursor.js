@@ -13,6 +13,8 @@ export const teleportCursor = {
     const bounds = context.arenaManager.bounds;
     const padding = 46;
 
+    state.flashes = [];
+
     state.event = context.scene.time.addEvent({
       delay: 850,
       repeat: -1,
@@ -27,13 +29,19 @@ export const teleportCursor = {
           .setStrokeStyle(1, 0x22d3ee, 0.85)
           .setDepth(30);
 
+        state.flashes.push(flash);
+
         const tween = context.scene.tweens.add({
           targets: flash,
           scale: 1.8,
           alpha: 0,
           duration: 360,
           ease: 'Sine.easeOut',
-          onComplete: () => flash.destroy()
+          onComplete: () => {
+            flash.destroy();
+            const idx = state.flashes.indexOf(flash);
+            if (idx !== -1) state.flashes.splice(idx, 1);
+          }
         });
 
         state.lastTween = tween;
@@ -43,10 +51,15 @@ export const teleportCursor = {
     context.chaosEngine?.trackEvent?.(state.event, state);
   },
 
-  deactivate(_context, state) {
+  deactivate(context, state) {
     state.event?.remove(false);
     state.event = null;
     state.lastTween?.stop?.();
     state.lastTween = null;
+    for (const flash of state.flashes ?? []) {
+      context?.scene?.tweens?.killTweensOf?.(flash);
+      flash?.destroy?.();
+    }
+    state.flashes = [];
   }
 };

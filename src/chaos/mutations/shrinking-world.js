@@ -27,7 +27,7 @@ export const shrinkingWorld = {
       delay: 80,
       repeat: -1,
       callback: () => {
-        state.inset = Math.min(state.maxInset, state.inset + 0.55);
+        state.inset = Math.min(state.maxInset, state.inset + 0.85);
 
         const { x, y, width, height } = state.originalBounds;
         const inset = state.inset;

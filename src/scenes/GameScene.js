@@ -910,7 +910,7 @@ export class GameScene extends Phaser.Scene {
         this.player.getVelocity()
       );
 
-    this.obstacleManager.update();
+    this.obstacleManager.update(delta);
 
     this.tensionTimer -= delta;
     if (this.tensionTimer <= 0) {

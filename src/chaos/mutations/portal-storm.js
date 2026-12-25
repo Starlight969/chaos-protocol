@@ -19,8 +19,17 @@ export const portalStorm = {
     state.lastTeleportAt = 0;
 
     for (let index = 0; index < portalCount; index += 1) {
-      const px = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
-      const py = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+      let px = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
+      let py = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+      if (context.player && typeof context.player.x === 'number') {
+        for (let attempt = 0; attempt < 8; attempt += 1) {
+          const cx = random.between(bounds.x + padding, bounds.x + bounds.width - padding);
+          const cy = random.between(bounds.y + padding, bounds.y + bounds.height - padding);
+          px = cx;
+          py = cy;
+          if (Math.hypot(cx - context.player.x, cy - context.player.y) >= 75) break;
+        }
+      }
 
       const outer = scene.add
         .circle(px, py, 30, 0x8b5cf6, 0.18)

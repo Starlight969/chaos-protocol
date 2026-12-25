@@ -20,17 +20,18 @@ export const safeZone = {
 
     state.centre = { x: zx, y: zy };
     state.radius = radius;
-    state.lastDamageAt = 0;
+    state.lastDamageAt = scene.time.now;
+    state.graceUntil = scene.time.now + 1600;
 
     state.ring = scene.add
       .circle(zx, zy, radius, 0x35f2a6, 0.08)
-      .setStrokeStyle(2, 0x35f2a6, 0.75)
+      .setStrokeStyle(3, 0xfbbf24, 0.85)
       .setDepth(5);
 
     state.ringTween = scene.tweens.add({
       targets: state.ring,
       alpha: 0.55,
-      duration: 800,
+      duration: 600,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut'
@@ -48,13 +49,16 @@ export const safeZone = {
         const dy = context.player.y - state.centre.y;
         const outside = Math.hypot(dx, dy) > state.radius;
         const now = scene.time.now;
+        const inGrace = now < state.graceUntil;
 
-        if (outside && now - state.lastDamageAt > 1000) {
+        if (!inGrace && outside && now - state.lastDamageAt > 1000) {
           state.lastDamageAt = now;
           context.onMutationCollision?.();
         }
 
-        state.ring.setStrokeStyle(2, outside ? 0xff416c : 0x35f2a6, 0.75);
+        const colour = inGrace ? 0xfbbf24 : outside ? 0xff416c : 0x35f2a6;
+        state.ring.setStrokeStyle(3, colour, 0.85);
+        state.ring.setFillStyle(colour, outside ? 0.14 : 0.08);
       }
     });
 
