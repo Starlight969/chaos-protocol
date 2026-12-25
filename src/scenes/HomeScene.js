@@ -15,17 +15,22 @@ import {
   formatScore,
   pulseButton
 } from '../ui/uiFactory.js';
+import { ALL_MUTATIONS } from '../chaos/mutations/index.js';
 import {
   AMBIENCE_TRACKS,
   attachAudioUnlock,
-  playAmbience
+  playAmbience,
+  playCue,
+  SOUND_IDS
 } from '../systems/audioBridge.js';
 import {
   applySceneAtmosphere,
   createAmbientCornerFrame,
+  createBurstParticles,
   graphicsQualityLevel,
   particlesAllowed,
-  prefersReducedMotion
+  prefersReducedMotion,
+  triggerRipple
 } from '../ui/effects.js';
 
 export class HomeScene extends Phaser.Scene {
@@ -232,12 +237,7 @@ export class HomeScene extends Phaser.Scene {
       color: '#22d3ee'
     });
 
-    this.add.text(480, 684, 'VIBECODED BY SHUBHAM', {
-      fontFamily: 'monospace',
-      fontSize: '8px',
-      color: '#85869a',
-      letterSpacing: 2
-    }).setOrigin(0.5).setAlpha(0.68);
+    this.createCreatorBadge();
 
     if (!prefersReducedMotion() && this.tweens) {
       rail.setScale(1, 0);
@@ -388,5 +388,170 @@ export class HomeScene extends Phaser.Scene {
         pulseButton(this, continueBtn, COLOURS.cyan);
       });
     }
+  }
+
+  createCreatorBadge() {
+    const entries = [
+      { label: 'VIBECODED BY SHUBHAM', colour: COLOURS.cyan, hex: '#22d3ee' },
+      { label: 'BUILT WITH CHAOS', colour: COLOURS.purple, hex: '#a78bfa' },
+      { label: `${ALL_MUTATIONS.length} MUTATIONS // 0 MERCY`, colour: COLOURS.danger, hex: '#ff416c' },
+      { label: 'SURVIVE THE PROTOCOL', colour: COLOURS.success, hex: '#35f2a6' },
+      { label: 'PRESS PLAY. BREAK THE RULES.', colour: COLOURS.warning, hex: '#fbbf24' }
+    ];
+
+    let index = 0;
+    let isHovered = false;
+    const cx = 480;
+    const cy = 684;
+    const pillHeight = 28;
+    const reduced = prefersReducedMotion();
+
+    const leftLine = this.add.rectangle(cx - 170, cy, 48, 1, COLOURS.purple, 0.42);
+    const rightLine = this.add.rectangle(cx + 170, cy, 48, 1, COLOURS.purple, 0.42);
+
+    const glow = this.add
+      .rectangle(cx, cy, 260, pillHeight + 8, COLOURS.cyan, 0)
+      .setStrokeStyle(1, COLOURS.cyan, 0);
+
+    const pill = this.add
+      .rectangle(cx, cy, 250, pillHeight, COLOURS.backgroundSecondary, 0.86)
+      .setStrokeStyle(1, COLOURS.purple, 0.55)
+      .setInteractive({ useHandCursor: true });
+
+    const statusDot = this.add.circle(cx - 104, cy, 3, COLOURS.cyan, 0.9);
+
+    const ghostCyan = this.add.text(cx + 6, cy, entries[0].label, {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      fontStyle: 'bold',
+      color: '#22d3ee',
+      letterSpacing: 2
+    }).setOrigin(0.5).setAlpha(0);
+
+    const ghostRed = this.add.text(cx + 6, cy, entries[0].label, {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      fontStyle: 'bold',
+      color: '#ff416c',
+      letterSpacing: 2
+    }).setOrigin(0.5).setAlpha(0);
+
+    const creditText = this.add.text(480, 684, 'VIBECODED BY SHUBHAM', {
+      fontFamily: 'monospace',
+      fontSize: '9px',
+      fontStyle: 'bold',
+      color: '#c7cada',
+      letterSpacing: 2
+    }).setOrigin(0.5).setX(cx + 6).setAlpha(0.92);
+
+    const syncLayout = () => {
+      const targetWidth = Math.max(248, Math.ceil((creditText.width ?? 180) + 50));
+      pill.setSize(targetWidth, pillHeight);
+      pill.input?.hitArea?.setTo?.(0, 0, targetWidth, pillHeight);
+      glow.setSize(targetWidth + 10, pillHeight + 8);
+      statusDot.x = cx - targetWidth / 2 + 16;
+      leftLine.x = cx - targetWidth / 2 - 34;
+      rightLine.x = cx + targetWidth / 2 + 34;
+    };
+
+    const flashGlitch = (strength = 1) => {
+      if (reduced || !this.tweens || !creditText.active) return;
+      const dx = Math.round(3 + 3 * strength);
+      ghostCyan.setText(creditText.text).setPosition(cx + 6 - dx, cy).setAlpha(0.75);
+      ghostRed.setText(creditText.text).setPosition(cx + 6 + dx, cy + 1).setAlpha(0.65);
+      this.tweens.killTweensOf([ghostCyan, ghostRed]);
+      this.tweens.add({
+        targets: [ghostCyan, ghostRed],
+        x: cx + 6,
+        y: cy,
+        alpha: 0,
+        duration: 210,
+        ease: 'Cubic.easeOut'
+      });
+    };
+
+    syncLayout();
+
+    if (!reduced && this.tweens) {
+      this.tweens.add({
+        targets: statusDot,
+        alpha: { from: 0.4, to: 1 },
+        scale: { from: 0.85, to: 1.3 },
+        duration: 1100,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut'
+      });
+    }
+
+    const glitchTimer = !reduced && this.time?.addEvent
+      ? this.time.addEvent({
+        delay: 3400,
+        loop: true,
+        callback: () => flashGlitch(isHovered ? 1.3 : 0.9)
+      })
+      : null;
+
+    const scaleGroup = [glow, pill, creditText, statusDot];
+    const applyHover = (active) => {
+      const current = entries[index];
+      isHovered = active;
+      pill.setFillStyle(active ? COLOURS.panel : COLOURS.backgroundSecondary, active ? 0.96 : 0.86);
+      pill.setStrokeStyle(active ? 1.5 : 1, active ? current.colour : COLOURS.purple, active ? 0.95 : 0.55);
+      glow.setFillStyle(current.colour, active ? 0.1 : 0);
+      glow.setStrokeStyle(1, current.colour, active ? 0.55 : 0);
+      creditText.setColor(active ? current.hex : '#c7cada');
+      leftLine.setFillStyle(active ? current.colour : COLOURS.purple, active ? 0.8 : 0.42);
+      rightLine.setFillStyle(active ? current.colour : COLOURS.purple, active ? 0.8 : 0.42);
+      if (!reduced && this.tweens) {
+        this.tweens.killTweensOf(scaleGroup);
+        this.tweens.add({
+          targets: scaleGroup,
+          scale: active ? 1.06 : 1,
+          duration: 140,
+          ease: 'Back.easeOut'
+        });
+      }
+    };
+
+    pill.on('pointerover', () => {
+      applyHover(true);
+      flashGlitch(1.2);
+      playCue(SOUND_IDS.uiMove);
+    });
+
+    pill.on('pointerout', () => {
+      applyHover(false);
+    });
+
+    pill.on('pointerdown', (pointer) => {
+      pointer?.event?.stopPropagation?.();
+      index = (index + 1) % entries.length;
+      const next = entries[index];
+      creditText.setText(next.label);
+      ghostCyan.setText(next.label);
+      ghostRed.setText(next.label);
+      statusDot.setFillStyle(next.colour, 0.95);
+      syncLayout();
+      applyHover(isHovered);
+      flashGlitch(1.6);
+      triggerRipple(this, cx, cy, next.colour, 120, 420);
+      createBurstParticles(this, cx, cy, next.colour, 12);
+      playCue(SOUND_IDS.uiSelect);
+      if (!reduced && this.tweens) {
+        creditText.setScale(1.14);
+        this.tweens.add({
+          targets: creditText,
+          scale: isHovered ? 1.06 : 1,
+          duration: 180,
+          ease: 'Back.easeOut'
+        });
+      }
+    });
+
+    this.events?.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      glitchTimer?.remove?.(false);
+      this.tweens?.killTweensOf?.([statusDot, ghostCyan, ghostRed, ...scaleGroup]);
+    });
   }
 }
