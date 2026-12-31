@@ -1219,6 +1219,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   onMutationDeactivated(mutation) {
+    if (this.roundState === 'shutdown') {
+      return;
+    }
+
     playCue(SOUND_IDS.mutationExpire);
 
     if (
@@ -1247,12 +1251,16 @@ export class GameScene extends Phaser.Scene {
   }
 
   updateMutationHud() {
+    if (!this.mutationHud?.active) {
+      return;
+    }
+
     const activeIds =
       this.chaosEngine?.getActiveIds() ??
       [];
 
     if (!activeIds.length) {
-      this.mutationHud?.setText('');
+      this.mutationHud.setText('');
 
       return;
     }
@@ -1513,6 +1521,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   shutdownScene() {
+    this.roundState = 'shutdown';
+    this.mutationHud = null;
+    this.statusText = null;
+    this.timerText = null;
+    this.scoreText = null;
+    this.integrityText = null;
+    this.phaseText = null;
+
     setAmbienceTension(0);
     stopAmbience();
 

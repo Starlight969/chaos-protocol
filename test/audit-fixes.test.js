@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 
@@ -405,4 +406,21 @@ test('shifting-boundaries stays inside playable canvas bounds', async () => {
 
   shiftingBoundaries.deactivate({ scene, arenaManager: { bounds } }, state);
   assert.deepEqual(bounds, { x: 58, y: 96, width: 844, height: 558 });
+});
+
+test('GameScene guards mutation HUD updates and marks shutdown before destroying chaosEngine', () => {
+  const source = fs.readFileSync(path.join(root, 'src/scenes/GameScene.js'), 'utf8');
+
+  assert.ok(source.includes("if (this.roundState === 'shutdown')"));
+  assert.ok(source.includes('if (!this.mutationHud?.active)'));
+
+  const shutdownStart = source.indexOf('shutdownScene() {');
+  assert.ok(shutdownStart !== -1);
+  const shutdownBody = source.slice(shutdownStart);
+  const markShutdown = shutdownBody.indexOf("this.roundState = 'shutdown'");
+  const clearHud = shutdownBody.indexOf('this.mutationHud = null');
+  const destroyEngine = shutdownBody.indexOf('this.chaosEngine?.destroy()');
+
+  assert.ok(markShutdown !== -1 && markShutdown < destroyEngine);
+  assert.ok(clearHud !== -1 && clearHud < destroyEngine);
 });

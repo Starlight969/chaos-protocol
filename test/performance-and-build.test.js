@@ -84,7 +84,8 @@ test('obstacle hazard half-extents are cached instead of recomputed every frame'
 test('no gameplay-critical module allocates arrays inside the per-frame update loop unnecessarily', () => {
   const source = read('src/gameplay/InputManager.js');
 
-  // The input history is a bounded ring buffer (capped at 120 entries via shift()),
+  // The input history is pruned by elapsed time and capped at 600 entries,
   // which is the one intentional per-frame allocation and is explicitly bounded.
-  assert.ok(source.includes('while (this.inputHistory.length > 120)'));
+  assert.ok(source.includes('now - this.inputHistory[0].time > maxHistoryMs'));
+  assert.ok(source.includes('while (this.inputHistory.length > 600)'));
 });
