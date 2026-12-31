@@ -101,7 +101,18 @@ export class InputManager {
       vector: rawVector
     });
 
-    while (this.inputHistory.length > 120) {
+    const maxHistoryMs = Math.max(
+      1500,
+      this.delayedInputMs + 500,
+      this.echoDelayMs + 500
+    );
+    while (
+      this.inputHistory.length > 0 &&
+      now - this.inputHistory[0].time > maxHistoryMs
+    ) {
+      this.inputHistory.shift();
+    }
+    while (this.inputHistory.length > 600) {
       this.inputHistory.shift();
     }
 
@@ -237,10 +248,18 @@ export class InputManager {
       return vector;
     }
 
-    return {
+    const next = {
       x: this.stickyVector.x * 0.94,
       y: this.stickyVector.y * 0.94
     };
+
+    if (Math.hypot(next.x, next.y) < 0.01) {
+      this.stickyVector = { x: 0, y: 0 };
+      return this.stickyVector;
+    }
+
+    this.stickyVector = next;
+    return next;
   }
 
   applyDiagonalOnly(vector) {
